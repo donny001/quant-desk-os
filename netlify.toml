@@ -1,0 +1,24 @@
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/equity"
+  to = "/desk_v7.html"
+  status = 200
+
+[[redirects]]
+  from = "/commodity"
+  to = "/commodity_desk.html"
+  status = 200
+
+[[redirects]]
+  from = "/mcx"
+  to = "/commodity_desk.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

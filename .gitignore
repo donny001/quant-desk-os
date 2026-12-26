@@ -1,0 +1,16 @@
+.netlify
+.env
+.env.*
+*.db
+*.sqlite*
+*.zip
+*.jsonl
+*.bak
+*.bak*
+*secret*
+*token*
+settings.json
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store

@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>MCX Commodity Desk 1.1 — Gold, Silver, Crude, NatGas, Copper</title>
+<style>
+  :root {
+    --bg:#070a0f; --panel:#0d131c; --card:#121924; --card-hi:#172030;
+    --line:#1f2a3a; --line-hi:#2e3f56; --text:#eef2f7; --muted:#8c9cb2; --dim:#59687e;
+    --bull:#22c55e; --bull-bg:rgba(34,197,94,.13); --bear:#ef4444; --bear-bg:rgba(239,68,68,.13);
+    --warn:#f59e0b; --warn-bg:rgba(245,158,11,.13); --info:#38bdf8; --info-bg:rgba(56,189,248,.13);
+    --gold:#eab308; --gold-bg:rgba(234,179,8,.14);
+    --font:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.45}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .up{color:var(--bull)}.dn{color:var(--bear)}.wn{color:var(--warn)}.gd{color:var(--gold)}.inf{color:var(--info)}.muted{color:var(--muted)}.dim{color:var(--dim)}
+  a{color:var(--info);text-decoration:none}a:hover{text-decoration:underline}
+
+  header{position:sticky;top:0;z-index:50;background:rgba(7,10,15,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:9px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#eab308,#f97316);color:#080c12;font-weight:900;display:grid;place-items:center;font-size:12px}
+  .ticker{display:flex;gap:8px;flex-wrap:wrap;font-size:11px}
+  .tk{background:var(--panel);border:1px solid var(--line);padding:4px 8px;border-radius:7px}
+  .pill{padding:2px 8px;border-radius:99px;font-weight:700;font-size:10.5px;display:inline-flex;align-items:center;gap:4px}
+  .p-bull{background:var(--bull-bg);color:var(--bull);border:1px solid rgba(34,197,94,.35)}
+  .p-bear{background:var(--bear-bg);color:var(--bear);border:1px solid rgba(239,68,68,.35)}
+  .p-warn{background:var(--warn-bg);color:var(--warn);border:1px solid rgba(245,158,11,.35)}
+  .p-gold{background:var(--gold-bg);color:var(--gold);border:1px solid rgba(234,179,8,.42)}
+  .p-info{background:var(--info-bg);color:var(--info);border:1px solid rgba(56,189,248,.35)}
+  .p-mute{background:rgba(140,156,178,.12);color:var(--muted);border:1px solid var(--line-hi)}
+  .btn{background:var(--card);border:1px solid var(--line-hi);color:var(--text);padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .btn:hover{border-color:var(--gold)}
+
+  .alertbar{padding:6px 15px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(234,179,8,.11),rgba(249,115,22,.08));display:flex;gap:10px;flex-wrap:wrap;font-size:11px;align-items:center}
+
+  .shell{display:grid;grid-template-columns:310px minmax(0,1fr) 320px;gap:12px;padding:12px 14px;max-width:1700px;margin:0 auto;align-items:start}
+  @media(max-width:1240px){.shell{grid-template-columns:280px minmax(0,1fr)}.right-rail{grid-column:1/-1}}
+  @media(max-width:840px){.shell{grid-template-columns:1fr}}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .bh{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:9px}
+  .bh h2{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+
+  .left-rail{position:sticky;top:64px;max-height:calc(100vh - 80px);display:flex;flex-direction:column}
+  .tilt-bar{display:flex;height:7px;border-radius:5px;overflow:hidden;margin:5px 0 8px;background:var(--bg)}
+  .news-ticker-wrap{overflow:hidden;border-radius:8px;margin-bottom:9px;background:linear-gradient(90deg,rgba(234,179,8,.11),rgba(249,115,22,.07),rgba(234,179,8,.11));border:1px solid rgba(234,179,8,.4);padding:6px 0}
+  .news-ticker-track{display:flex;width:max-content;gap:26px;padding-left:12px;animation:mq 32s linear infinite}
+  .news-ticker-wrap:hover .news-ticker-track{animation-play-state:paused}
+  .news-ticker-item{white-space:nowrap;font-size:11px;color:var(--text);display:inline-flex;align-items:center;gap:6px}
+  @keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @media(prefers-reduced-motion:reduce){.news-ticker-track{animation:none;overflow-x:auto}}
+  .pulse{width:6px;height:6px;border-radius:50%;background:var(--gold);display:inline-block;animation:pl 1.6s infinite}
+  @keyframes pl{0%,100%{opacity:1}50%{opacity:.4}}
+  .news-list{overflow-y:auto;display:grid;gap:8px;max-height:calc(100vh - 260px)}
+  .ncard{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+  .ncard.latest{border-color:rgba(234,179,8,.68);background:linear-gradient(135deg,rgba(234,179,8,.11),rgba(249,115,22,.06))}
+  .ntitle{font-size:12px;font-weight:600;color:var(--text);display:block;margin-bottom:4px;line-height:1.35}
+  .nmeta{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted)}
+
+  .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;transition:.12s}
+  .pcard:hover{border-color:var(--line-hi);transform:translateY(-2px)}
+  .pcard.active{border-color:var(--gold);background:rgba(234,179,8,.09);box-shadow:0 0 0 1px rgba(234,179,8,.28)}
+  .tv-bar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:5px 7px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:10.5px}
+  .tog{background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:6px;cursor:pointer}
+  .tog.on{border-color:var(--info);color:var(--text);background:var(--info-bg)}
+  .tog.tool-on{border-color:var(--gold);color:var(--gold);background:var(--gold-bg)}
+  canvas#chart{width:100%;height:450px;display:block;cursor:crosshair}
+  .hud{font-family:var(--mono);font-size:11px;color:var(--muted);padding:4px 6px;min-height:22px}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0;font-size:11.5px}
+  .kv div{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+  .kv span{display:block;color:var(--dim);font-size:10px}
+  .vc{background:var(--card);border:1px solid var(--line-hi);border-radius:10px;padding:10px;margin-bottom:10px}
+  input{width:100%;background:var(--bg);border:1px solid var(--line-hi);color:var(--text);padding:6px 8px;border-radius:7px;font-family:var(--mono);font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:11px}th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-size:10px;text-transform:uppercase}
+  footer{text-align:center;padding:12px;font-size:11px;color:var(--dim);border-top:1px solid var(--line);margin-top:12px}
+
+  /* ===== Vela Right Rail & Collapsible Quant Studio (Live Engine) ===== */
+  body.has-vrail { padding-right: 46px; }
+  header { padding-right: 58px; }
+  .v-rail {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 46px; z-index: 95;
+    background: #080b10; border-left: 1px solid #1c2635;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 8px 4px; gap: 5px; user-select: none;
+  }
+  .vr-quant-btn {
+    width: 38px; padding: 6px 2px 5px; border-radius: 9px; border: 1px solid rgba(255,255,255,.16);
+    background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+    color: #f4f7fb; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 9px; font-weight: 800; letter-spacing: .01em; transition: .15s;
+  }
+  .vr-quant-btn:hover, .vr-quant-btn.open {
+    border-color: rgba(234,179,8,.65); color: #fef08a;
+    background: linear-gradient(180deg, rgba(234,179,8,.22), rgba(56,189,248,.10));
+    box-shadow: 0 0 12px rgba(234,179,8,.18);
+  }
+  .vr-sep { width: 24px; height: 1px; background: #1e293b; margin: 3px 0; }
+  .vr-btn {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: #94a3b8; cursor: pointer;
+    display: grid; place-items: center; transition: .12s; padding: 0; position: relative;
+  }
+  .vr-btn:hover { background: #131b26; color: #f1f5f9; border-color: #253347; }
+  .vr-btn.active { background: #eef2f7; color: #090d14; border-color: #eef2f7; }
+  .vr-btn.mag-on { background: rgba(56,189,248,.18); color: #38bdf8; border-color: rgba(56,189,248,.55); }
+  .vr-btn.lock-on { background: rgba(245,158,11,.18); color: #f59e0b; border-color: rgba(245,158,11,.55); }
+  .vr-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .q-drawer {
+    position: fixed; top: 0; right: 46px; bottom: 0; width: 432px; max-width: calc(100vw - 46px);
+    background: #0d1117; border-left: 1px solid #222e40; z-index: 90;
+    display: flex; flex-direction: column;
+    transform: translateX(104%); transition: transform .22s cubic-bezier(.22,.9,.32,1);
+    box-shadow: -14px 0 36px rgba(0,0,0,.55);
+  }
+  .q-drawer.open { transform: translateX(0); }
+  .q-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 11px 14px; border-bottom: 1px solid #1e2836; background: #090d12;
+  }
+  .q-title { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13.5px; color: #f8fafc; }
+  .q-close {
+    width: 28px; height: 28px; border-radius: 7px; border: 1px solid #243041; background: #121923;
+    color: #94a3b8; cursor: pointer; font-size: 16px; line-height: 1; display: grid; place-items: center;
+  }
+  .q-close:hover { color: #f8fafc; border-color: #38bdf8; }
+
+  .q-mode-bar { padding: 10px 14px 8px; border-bottom: 1px solid #1a2330; position: relative; }
+  .q-mode-trigger {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #141a23; border: 1px solid #283548; border-radius: 10px;
+    color: #f1f5f9; padding: 8px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .q-mode-trigger:hover { border-color: #38bdf8; }
+  .q-mode-left { display: flex; align-items: center; gap: 8px; }
+  .q-menu {
+    position: absolute; left: 14px; right: 14px; top: 52px; z-index: 12;
+    background: #14171c; border: 1px solid #2d3542; border-radius: 12px;
+    padding: 6px; box-shadow: 0 18px 42px rgba(0,0,0,.72);
+    display: none; flex-direction: column; gap: 2px;
+  }
+  .q-menu.open { display: flex; }
+  .q-menu-item {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 8px; border: 0; background: transparent;
+    color: #d8dee9; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+  }
+  .q-menu-item:hover, .q-menu-item.active { background: #222832; color: #ffffff; }
+  .q-menu-item svg { width: 16px; height: 16px; color: #94a3b8; stroke: currentColor; fill: none; stroke-width: 1.8; flex-shrink: 0; }
+  .q-menu-item.active svg { color: #eab308; }
+
+  .q-body { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+  .q-card { background: #121821; border: 1px solid #202b3b; border-radius: 10px; padding: 10px 11px; }
+  .q-card h3 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #cbd5e1; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .q-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; }
+  .q-kv div { background: #090d12; border: 1px solid #1b2432; border-radius: 7px; padding: 5px 8px; }
+  .q-kv span { display: block; font-size: 9.5px; color: #64748b; }
+  .q-kv strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #f1f5f9; }
+  .q-ind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .q-ind-btn {
+    background: #090d12; border: 1px solid #243041; color: #94a3b8;
+    padding: 7px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; text-align: left; transition: .12s;
+  }
+  .q-ind-btn:hover { border-color: #38bdf8; color: #e2e8f0; }
+  .q-ind-btn.on { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.6); color: #f8fafc; }
+  .q-ind-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; flex-shrink: 0; }
+  .q-code {
+    width: 100%; background: #070a0f; border: 1px solid #1e293b; border-radius: 8px;
+    color: #dbeafe; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; line-height: 1.45; padding: 9px; overflow-x: auto; white-space: pre;
+    max-height: 220px; overflow-y: auto;
+  }
+  .q-textarea, .q-input {
+    width: 100%; background: #070a0f; border: 1px solid #283548;
+    border-radius: 8px; color: #e2e8f0; font-size: 11.5px; padding: 8px;
+  }
+  .q-textarea { min-height: 135px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.42; resize: vertical; }
+  .q-btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .q-btn {
+    background: #18212e; border: 1px solid #2a394f; color: #e2e8f0;
+    padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .q-btn:hover { border-color: #38bdf8; color: #fff; }
+  .q-btn.primary { background: rgba(234,179,8,.16); border-color: rgba(234,179,8,.55); color: #fde047; }
+  .q-btn.primary:hover { background: rgba(234,179,8,.26); }
+  .q-btn.go { background: rgba(34,197,94,.16); border-color: rgba(34,197,94,.55); color: #4ade80; }
+  .q-btn.danger { background: rgba(239,68,68,.13); border-color: rgba(239,68,68,.45); color: #fca5a5; }
+  .q-btn.mini { padding: 3px 6px; font-size: 10px; border-radius: 6px; }
+  .q-select {
+    background: #090d12; border: 1px solid #283548; color: #e2e8f0;
+    border-radius: 7px; padding: 5px 7px; font-size: 11px; font-weight: 600;
+  }
+  .q-tbl { width: 100%; border-collapse: collapse; font-size: 10.2px; }
+  .q-tbl th, .q-tbl td { padding: 4px 4px; border-bottom: 1px solid #1b2432; text-align: left; font-variant-numeric: tabular-nums; }
+  .q-tbl th { color: #64748b; font-size: 9px; text-transform: uppercase; }
+  .q-tbl tr.pass-row { background: rgba(34,197,94,.07); }
+  .q-tbl tr.active-row { background: rgba(234,179,8,.12); outline: 1px solid rgba(234,179,8,.45); }
+  .q-active-banner {
+    background: linear-gradient(90deg, rgba(34,197,94,.14), rgba(56,189,248,.10));
+    border: 1px solid rgba(34,197,94,.45); border-radius: 9px; padding: 7px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px;
+  }
+  .q-issue { padding: 6px 8px; border-radius: 7px; margin-bottom: 5px; font-size: 11px; line-height: 1.38; border-left: 3px solid #64748b; background: #090d12; }
+  .q-issue.err { border-left-color: #ef4444; }
+  .q-issue.warn { border-left-color: #f59e0b; }
+  .q-issue.ok { border-left-color: #22c55e; }
+  .q-drop {
+    border: 1.5px dashed #334155; border-radius: 10px; padding: 15px 12px;
+    text-align: center; cursor: pointer; background: #090d12; color: #94a3b8; transition: .15s;
+  }
+  .q-drop:hover, .q-drop.dragover { border-color: #38bdf8; color: #e2e8f0; background: rgba(56,189,248,.06); }
+  .q-drop img { max-width: 100%; max-height: 165px; border-radius: 7px; margin-top: 8px; border: 1px solid #243041; }
+  .q-eq-wrap { background: #080c12; border: 1px solid #1b2432; border-radius: 8px; padding: 6px; margin-top: 7px; }
+  .q-foot {
+    border-top: 1px solid #1c2635; padding: 10px 14px; background: #090d12;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .q-try-pill {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; border-radius: 99px; background: #141921; border: 1px solid #2b3545;
+    color: #e2e8f0; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .q-try-pill:hover { border-color: #eab308; color: #fef08a; }
+  .q-note { font-size: 10px; color: #64748b; line-height: 1.35; text-align: center; }
+  @media(max-width:720px){ .q-drawer { width: calc(100vw - 46px); } }
+
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="logo">MCX</div>
+    <div><h1 style="font-size:15px;font-weight:800">MCX Commodity Desk 1.1</h1><small style="font-size:10.5px;color:var(--muted)">Gold · Silver · Crude Oil · Natural Gas · Copper · CBIC 15% Parity</small></div>
+  </div>
+  <div class="ticker" id="tkStrip"></div>
+  <div style="display:flex;gap:7px;align-items:center">
+    <span class="pill p-mute mono" id="clkTxt">IST —</span>
+    <span class="pill p-info" id="sseBadge">SNAPSHOT</span>
+    <a class="btn" id="eqDeskLink" href="desk_v7.html">← Equity Desk</a>
+    <a class="btn" href="https://fyers.in/web/symbol/MCX:GOLDPETAL27JANFUT" target="_blank" rel="noopener">FYERS ↗</a>
+    <a class="btn" href="https://vela.luxalgo.com/chart?chart=maximized" target="_blank" rel="noopener">Vela ↗</a>
+    <button class="btn" id="hdrQuantBtn" style="border-color:rgba(234,179,8,.5);color:var(--gold);background:var(--gold-bg)">✦ Quant</button>
+  </div>
+</header>
+<div class="alertbar">
+  <span class="pill p-gold">⚠ GOLDTEN/GOLDPETAL Dec 2026: Final safe non-tender day Mon Dec 28 → roll to Feb 5, 2027 / Jan 2027</span>
+  <span class="pill p-info">IB Lockout: 9:00–9:30 AM IST</span>
+  <span class="pill p-warn">US Data Trim: 6:45 &amp; 7:45 PM IST</span>
+  <span class="pill p-bear">Hard Flatten: 11:15 PM IST</span>
+  <span class="pill p-bull">Jan 8–14 BCOM/GSCI Bullion Inflow</span>
+</div>
+<div class="shell">
+  <aside class="box left-rail">
+    <div class="bh"><h2 id="nHead">Verified News · GOLD</h2><span class="pill p-info" id="nMode">SEED</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span id="nTilt">—</span><span class="mono" id="nCnt"></span></div>
+    <div class="tilt-bar" id="tBar"></div>
+    <div class="news-ticker-wrap"><div class="news-ticker-track" id="nTick"></div></div>
+    <div class="news-list" id="nList"></div>
+  </aside>
+  <main>
+    <div class="picks" id="picks"></div>
+    <div class="box" style="background:#090e15">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+        <div style="display:flex;gap:8px;align-items:center"><strong id="chTitle" style="font-size:16px">—</strong><span id="chPx" class="mono" style="font-size:14px;font-weight:700"></span><span id="chBdg"></span></div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap" id="ovRow">
+          <button class="tog on" data-ov="ema9">EMA9</button><button class="tog on" data-ov="ema20">EMA20</button>
+          <button class="tog on" data-ov="sma50">SMA50</button><button class="tog" data-ov="bb">BB(20,2)</button>
+          <button class="tog on" data-ov="sr">S20/R20</button><button class="tog on" data-ov="plan">E/SL/T1/T2</button>
+          <button class="tog on" data-ov="cone">80% Cone</button>
+        </div>
+      </div>
+      <div class="tv-bar">
+        <button class="tog on" data-ct="candles">Candles</button><button class="tog" data-ct="hollow">Hollow</button><button class="tog" data-ct="line">Line</button><button class="tog" data-ct="area">Area</button>
+        <button class="tog tool-on" data-tool="cross">✛ Cross</button><button class="tog" data-tool="trend">╱ Trend</button><button class="tog" data-tool="hline">─ Level</button><button class="tog" data-tool="fib">☰ Fib</button><button class="tog" data-tool="ruler">📏 Ruler</button><button class="tog" id="clrBtn">✕ Clear</button>
+        <button class="tog on" data-sub="vol">Vol</button><button class="tog" data-sub="rsi14">RSI14</button><button class="tog" data-sub="rsi2">RSI2</button><button class="tog" data-sub="macd">MACD</button>
+        <button class="tog" id="rstBtn">↺ Reset</button>
+      </div>
+      <div class="hud" id="hud">Move cursor for exact candle OHLC, right-axis price pill &amp; date · Wheel zoom · Drag pan</div>
+      <canvas id="chart"></canvas>
+    </div>
+    <div class="box" style="margin-top:12px">
+      <div class="bh"><h2>LuxAlgo MCP · International &amp; MCX Cross-Check</h2><span class="pill p-bull" id="lxBadge">Edge Stats LIVE</span></div>
+      <div id="lxLinks" style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <table id="lxTbl"><thead><tr><th>LuxAlgo Preset (2020–2026)</th><th>N</th><th>Win %</th><th>95% CI</th><th>Mean / Range</th><th>MCX Desk Rule</th></tr></thead><tbody></tbody></table>
+      <div id="lxAlerts" class="muted" style="font-size:11px;margin-top:9px"></div>
+    </div>
+    <div class="box" style="margin-top:12px">
+      <div class="bh"><h2>MCX Contract Multipliers (₹ per ₹1 Move) &amp; Groww Reference</h2><span class="pill p-gold">Capital Ref: ₹1,00,000 · Cap ≤ ₹1,500</span></div>
+      <table id="lotTbl"><thead><tr><th>Contract</th><th>Lot Unit</th><th>₹ / ₹1 Move</th></tr></thead><tbody></tbody></table>
+    </div>
+  </main>
+  <aside class="box right-rail">
+    <div class="bh"><h2>MCX Trade Scorecard</h2><span class="pill p-warn" id="scBdg">—</span></div>
+    <div class="vc" id="scCard"></div>
+    <div class="kv" id="scKV"></div>
+    <div class="vc">
+      <strong style="font-size:12px">Live MCX Position Sizer (Cap ₹1,500)</strong>
+      <label style="font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;margin:6px 0 2px"><span>Capital (₹)</span><span class="mono" id="capTxt">₹1,00,000</span></label>
+      <input id="szCap" type="number" value="100000" step="10000" />
+      <label style="font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;margin:6px 0 2px"><span>Stop Distance (MCX pts)</span><span class="mono" id="slTxt">280 pts</span></label>
+      <input id="szPts" type="number" value="280" step="10" />
+      <div class="kv" id="szOut"></div>
+    </div>
+    <div class="vc" style="font-size:11.5px;line-height:1.45" id="parityBox"></div>
+  </aside>
+</div>
+<footer>Educational commodity research only — NOT SEBI-registered advice. Commodity futures losses can exceed margin posted. Data: Yahoo Global Futures (GC=F, SI=F, CL=F, BZ=F, NG=F, HG=F, DX-Y.NYB, INR=X, ^TNX) + CBIC 15% ex-GST parity + Live Google News RSS.</footer>
+<script>
+const D = {"items":{"GOLD":{"name":"GOLD (COMEX / MCX)","mcx_big":"GOLD (100g, \u20b9100/pt)","mcx_mini":"GOLDTEN (10g, \u20b91/pt)","micro":"GOLDPETAL (1g, \u20b91/pt)","mult":1,"unit":"USD/oz","tender":"Mon Dec 28, 2026 FINAL safe day for GOLDTEN/GOLDPETAL Dec 2026 \u2192 roll Feb 5, 2027","driver":"Central banks (>321t Q3), BCOM/GSCI Jan 8\u201314 inflows ($3.3B\u2013$5B), US 10Y 5.03%.","sym":"GOLD","close":3646.7,"chg_pct":0.78,"date":"2026-12-24","ema9":3662.873,"ema9_slope":-34.046,"above9":false,"rising9":false,"atr14":86.293,"sup20":3549.9,"res20":3881.2,"cone_lo":3403.641,"cone_hi":3889.759,"plan":{"entry":3646.7,"sl":3517.261,"t1":3840.858,"t2":3970.297},"inr_parity":"\u20b9125,298/10g (1g: \u20b912,530)","score_p":35,"ev_r":-0.13,"deductions":["\u22125: Below/falling 9 EMA trigger not confirmed","\u22125: Tender week on Dec 2026 GOLDTEN/GOLDPETAL","\u22125: Weekend / thin liquidity + Jan 8\u201314 BCOM / Jan 27 FOMC ahead"],"verdict":"ROLL DEC 28","bars":[["2026-09-24",4324.4,4338.0,4278.3,4298.0,164814,4367.833,4431.585,null],["2026-09-25",4309.5,4351.6,4289.2,4321.2,140092,4358.506,4421.072,null],["2026-09-28",4315.0,4315.6,4143.1,4168.4,229031,4320.485,4397.008,null],["2026-09-29",4150.1,4218.1,4145.2,4179.7,149747,4292.328,4376.312,null],["2026-09-30",4216.2,4251.1,4178.2,4186.7,156277,4271.202,4358.254,null],["2026-10-01",4190.1,4222.8,4169.4,4202.3,130846,4257.422,4343.401,null],["2026-10-02",4204.6,4259.0,4153.8,4162.3,169001,4238.398,4326.153,null],["2026-10-05",4169.4,4198.9,4150.4,4156.8,112195,4222.078,4310.025,null],["2026-10-06",4169.2,4212.4,4130.7,4187.1,121934,4215.082,4298.317,null],["2026-10-07",4195.0,4197.8,4091.2,4140.7,163894,4200.206,4283.306,null],["2026-10-08",4139.9,4170.7,4128.1,4157.0,148432,4191.565,4271.277,null],["2026-10-09",4159.7,4233.7,4156.1,4216.3,134612,4196.512,4266.041,null],["2026-10-12",4220.8,4242.3,4178.1,4190.6,102772,4195.329,4258.856,null],["2026-10-13",4195.5,4224.8,4169.7,4177.3,124779,4191.724,4251.089,null],["2026-10-14",4184.2,4193.5,4095.0,4107.9,191279,4174.959,4237.452,null],["2026-10-15",4128.3,4197.7,4120.9,4170.1,159510,4173.987,4231.037,null],["2026-10-16",4192.1,4220.4,4167.5,4181.1,137939,4175.41,4226.282,null],["2026-10-19",4185.0,4211.2,4155.6,4160.1,123741,4172.348,4219.979,null],["2026-10-20",4162.4,4174.9,4130.1,4142.6,161101,4166.398,4212.609,null],["2026-10-21",4143.4,4160.6,4122.3,4150.0,149523,4163.119,4206.646,null],["2026-10-22",4159.0,4164.3,4036.8,4060.4,214607,4142.575,4192.718,null],["2026-10-23",4042.2,4050.2,3989.1,4007.9,180320,4115.64,4175.116,null],["2026-10-26",4012.2,4044.0,3990.9,4038.4,126007,4100.192,4162.096,null],["2026-10-27",4032.8,4079.4,4001.6,4074.6,139103,4095.074,4153.763,null],["2026-10-28",4073.6,4097.2,4036.9,4051.6,151463,4086.379,4144.033,null],["2026-10-29",4081.4,4081.7,4016.3,4031.4,142006,4075.383,4133.306,null],["2026-10-30",4033.6,4038.2,3879.3,3898.9,237470,4040.086,4110.982,null],["2026-11-02",3890.0,3980.8,3889.0,3969.6,172512,4025.989,4097.517,null],["2026-11-03",3960.5,3981.7,3904.1,3940.4,163000,4008.871,4082.553,4265.43],["2026-11-04",3940.8,4081.2,3928.2,4073.0,232561,4021.697,4081.643,4253.0],["2026-11-05",4075.4,4155.8,4067.0,4113.5,215643,4040.058,4084.677,4242.204],["2026-11-06",4098.5,4116.2,4035.1,4074.9,178024,4047.026,4083.746,4230.422],["2026-11-09",4074.3,4157.7,4062.5,4114.5,190642,4060.521,4086.675,4222.114],["2026-11-10",4149.0,4156.2,4020.8,4030.2,196165,4054.457,4081.297,4213.088],["2026-11-11",4043.7,4074.7,3989.6,4000.5,132437,4043.665,4073.602,4205.17],["2026-11-12",3994.0,4005.9,3856.7,3885.3,229442,4011.992,4055.668,4194.584],["2026-11-13",3883.3,3927.2,3871.1,3886.3,155960,3986.854,4039.538,4181.512],["2026-11-16",3869.7,3904.3,3835.2,3853.0,164010,3960.083,4021.772,4169.04],["2026-11-17",3859.5,3894.0,3839.2,3864.2,160399,3940.906,4006.765,4157.544],["2026-11-18",3855.2,3859.3,3721.8,3741.9,244253,3901.105,3981.54,4143.168],["2026-11-19",3730.3,3759.5,3620.6,3685.5,203702,3857.984,3953.346,4128.732],["2026-11-20",3633.8,3638.1,3502.9,3515.4,336479,3789.467,3911.637,4110.862],["2026-11-23",3570.5,3691.0,3552.3,3651.4,263138,3761.854,3886.852,4096.852],["2026-11-24",3636.4,3676.7,3545.4,3561.9,221635,3721.863,3855.904,4081.434],["2026-11-25",3559.3,3588.9,3425.2,3535.8,124601,3684.65,3825.418,4064.4],["2026-11-27",3590.3,3683.5,3549.9,3639.6,234292,3675.64,3807.721,4049.198],["2026-11-30",3684.1,3731.3,3634.6,3665.8,132637,3673.672,3794.205,4034.016],["2026-12-01",3653.0,3704.2,3613.1,3627.7,144623,3664.478,3778.347,4018.892],["2026-12-02",3633.0,3706.0,3594.8,3679.5,131884,3667.482,3768.933,4004.954],["2026-12-03",3687.1,3803.6,3662.9,3770.9,217253,3688.166,3769.121,3994.004],["2026-12-04",3759.1,3821.8,3653.6,3783.3,196098,3707.193,3770.471,3983.71],["2026-12-07",3825.6,3847.8,3771.6,3784.8,129378,3722.714,3771.836,3972.982],["2026-12-08",3805.2,3826.3,3778.9,3797.1,94572,3737.591,3774.242,3965.556],["2026-12-09",3784.1,3881.2,3740.0,3801.8,208138,3750.433,3776.866,3957.998],["2026-12-10",3857.7,3867.1,3702.9,3745.8,173549,3749.506,3773.908,3949.18],["2026-12-11",3704.9,3763.1,3662.3,3743.7,129560,3748.345,3771.031,3940.008],["2026-12-14",3756.3,3770.5,3675.8,3689.6,97628,3736.596,3763.275,3930.554],["2026-12-15",3686.1,3748.2,3673.3,3738.1,101221,3736.897,3760.878,3922.18],["2026-12-16",3725.0,3727.2,3632.7,3638.8,118840,3717.278,3749.251,3911.214],["2026-12-17",3675.7,3739.1,3671.0,3734.6,114616,3720.742,3747.856,3903.092],["2026-12-18",3717.5,3731.8,3644.2,3677.9,106272,3712.174,3741.194,3893.51],["2026-12-21",3677.9,3708.0,3628.8,3635.9,90688,3696.919,3731.166,3881.902],["2026-12-22",3635.6,3646.4,3583.9,3607.3,106151,3678.995,3719.369,3870.236],["2026-12-23",3616.1,3642.2,3581.6,3618.6,89293,3666.916,3709.772,3859.062],["2026-12-24",3641.6,3677.6,3621.4,3646.7,89293,3662.873,3703.765,3849.838]]},"SILVER":{"name":"SILVER (COMEX / MCX)","mcx_big":"SILVER (30kg, \u20b930/pt)","mcx_mini":"SILVERM (5kg, \u20b95/pt)","micro":"SILVER100 (100g, \u20b91/pt)","mult":1,"unit":"USD/oz","tender":"Check Feb/Mar 2027 expiry roll ahead of tender week.","driver":"GSR 85.96 elevated; structural solar/industrial deficit + BCOM Jan buying.","sym":"SILVER","close":42.424,"chg_pct":2.32,"date":"2026-12-24","ema9":42.314,"ema9_slope":-0.558,"above9":true,"rising9":false,"atr14":0.775,"sup20":40.59,"res20":46.415,"cone_lo":37.264,"cone_hi":47.584,"plan":{"entry":42.424,"sl":41.262,"t1":44.167,"t2":45.329},"inr_parity":"\u20b9145,766/1kg (100g: \u20b914,577)","score_p":40,"ev_r":0.0,"deductions":["\u22125: Below/falling 9 EMA trigger not confirmed","\u22125: Weekend / thin liquidity + Jan 8\u201314 BCOM / Jan 27 FOMC ahead"],"verdict":"NO TRADE","bars":[["2026-09-24",63.4,63.635,63.0,63.457,51,64.925,65.62,null],["2026-09-25",63.63,64.245,63.625,64.245,49,64.789,65.489,null],["2026-09-28",61.385,61.385,61.22,61.22,1386,64.075,65.082,null],["2026-09-29",60.66,61.2,60.495,60.668,146,63.394,64.662,null],["2026-09-30",60.82,60.82,60.0,60.098,349,62.735,64.227,null],["2026-10-01",61.05,61.05,60.725,60.725,229,62.333,63.894,null],["2026-10-02",61.555,61.555,59.977,59.977,164,61.862,63.521,null],["2026-10-05",61.52,61.615,60.869,60.869,223,61.663,63.268,null],["2026-10-06",60.92,61.375,60.92,61.168,33,61.564,63.068,null],["2026-10-07",60.88,60.88,59.53,59.899,446,61.231,62.766,null],["2026-10-08",59.064,59.064,58.915,59.064,244,60.798,62.414,null],["2026-10-09",60.67,60.755,60.67,60.67,11,60.772,62.248,null],["2026-10-12",60.141,60.141,60.141,60.141,0,60.646,62.047,null],["2026-10-13",59.161,59.161,59.161,59.161,19,60.349,61.772,null],["2026-10-14",56.745,56.745,55.5,55.55,11,59.389,61.18,null],["2026-10-15",56.837,56.837,56.837,56.837,0,58.879,60.766,null],["2026-10-16",56.995,57.015,56.995,56.995,43,58.502,60.407,null],["2026-10-19",57.005,57.25,56.974,56.974,13,58.196,60.08,null],["2026-10-20",56.74,57.706,56.74,57.706,3,58.098,59.854,null],["2026-10-21",57.25,57.422,57.25,57.422,4,57.963,59.622,null],["2026-10-22",57.0,57.0,54.39,54.764,63,57.323,59.16,null],["2026-10-23",53.711,53.711,53.711,53.711,15,56.601,58.641,null],["2026-10-26",54.108,54.108,54.108,54.108,128,56.102,58.209,null],["2026-10-27",53.735,54.293,53.655,54.293,229,55.74,57.836,null],["2026-10-28",53.925,53.925,53.405,53.457,331,55.284,57.419,null],["2026-10-29",53.22,53.22,51.85,52.191,88,54.665,56.921,null],["2026-10-30",51.84,51.84,48.885,49.097,107,53.552,56.176,null],["2026-11-02",50.1,50.92,50.1,50.72,212,52.985,55.656,null],["2026-11-03",48.58,49.995,48.55,49.587,21,52.306,55.078,60.974],["2026-11-04",51.93,52.12,51.93,52.12,4,52.268,54.797,60.643],["2026-11-05",52.475,52.95,51.67,52.233,56,52.261,54.552,60.328],["2026-11-06",51.803,51.845,51.803,51.803,6,52.17,54.291,59.976],["2026-11-09",52.725,53.21,52.45,52.564,22,52.249,54.126,59.687],["2026-11-10",52.325,52.33,51.101,51.101,17,52.019,53.838,59.385],["2026-11-11",51.35,51.881,51.325,51.881,4,51.991,53.652,59.13],["2026-11-12",50.485,50.485,49.68,49.972,15,51.588,53.301,58.835],["2026-11-13",49.675,49.675,48.36,49.031,175,51.076,52.894,58.476],["2026-11-16",47.83,47.83,46.465,46.785,76,50.218,52.313,58.091],["2026-11-17",47.375,47.615,47.105,47.288,136,49.632,51.834,57.711],["2026-11-18",45.815,45.815,44.6,44.999,17,48.705,51.183,57.252],["2026-11-19",44.87,44.98,44.318,44.318,30,47.828,50.529,56.852],["2026-11-20",42.225,42.435,40.93,41.035,51,46.469,49.625,56.382],["2026-11-23",42.505,43.147,42.125,43.147,252,45.805,49.008,55.975],["2026-11-24",40.76,40.76,40.665,40.76,82,44.796,48.223,55.525],["2026-11-25",40.052,40.052,40.052,40.052,48110,43.847,47.444,55.041],["2026-11-27",41.275,44.3,40.59,43.167,9733,43.711,47.037,54.594],["2026-11-30",43.48,44.605,42.5,42.918,891,43.552,46.645,54.122],["2026-12-01",42.69,43.96,42.69,42.798,690,43.402,46.278,53.661],["2026-12-02",42.0,44.475,42.0,44.237,116,43.569,46.084,53.227],["2026-12-03",44.01,46.415,43.96,45.926,749,44.04,46.069,52.858],["2026-12-04",45.58,45.683,42.81,45.683,360,44.369,46.032,52.503],["2026-12-07",45.965,45.965,44.545,44.634,354,44.422,45.899,52.11],["2026-12-08",44.965,45.105,44.655,44.924,569,44.522,45.806,51.785],["2026-12-09",45.8,46.055,45.115,45.467,123,44.711,45.774,51.481],["2026-12-10",45.15,45.15,43.505,43.903,184,44.55,45.596,51.157],["2026-12-11",42.68,43.485,42.245,43.292,319,44.298,45.376,50.808],["2026-12-14",43.715,43.715,41.73,41.73,229,43.784,45.029,50.443],["2026-12-15",42.49,42.938,42.49,42.938,365,43.615,44.83,50.084],["2026-12-16",41.605,41.605,41.381,41.381,106,43.168,44.501,49.689],["2026-12-17",43.322,43.322,43.322,43.322,84,43.199,44.389,49.357],["2026-12-18",42.11,42.746,42.11,42.746,4,43.108,44.233,49.031],["2026-12-21",42.715,42.715,41.925,41.925,36,42.872,44.013,48.656],["2026-12-22",40.87,41.09,40.87,40.977,156,42.493,43.724,48.273],["2026-12-23",41.085,41.461,40.76,41.461,49,42.286,43.508,47.919],["2026-12-24",42.355,42.435,42.285,42.424,49,42.314,43.405,47.656]]},"CRUDEOIL":{"name":"WTI CRUDE (MCX Proxy)","mcx_big":"CRUDEOIL (100 bbl, \u20b9100/pt)","mcx_mini":"CRUDEOILM (10 bbl, \u20b910/pt)","micro":"CRUDEOILM (\u20b910/pt)","mult":10,"unit":"USD/bbl","tender":"Monthly expiry \u2014 avoid last 3 sessions; watch EIA Wed inventory.","driver":"Brent $90.80 vs WTI $80.93 spread ($9.87); BCOM raises Brent vs WTI cut.","sym":"CRUDEOIL","close":80.93,"chg_pct":-0.44,"date":"2026-12-24","ema9":81.255,"ema9_slope":0.655,"above9":false,"rising9":true,"atr14":2.723,"sup20":75.57,"res20":88.09,"cone_lo":71.98,"cone_hi":89.88,"plan":{"entry":80.93,"sl":76.846,"t1":87.056,"t2":91.14},"inr_parity":"\u20b97,521/bbl (Brent $90.80)","score_p":40,"ev_r":0.0,"deductions":["\u22125: Below/falling 9 EMA trigger not confirmed","\u22125: Weekend / thin liquidity + Jan 8\u201314 BCOM / Jan 27 FOMC ahead"],"verdict":"NO TRADE","bars":[["2026-09-24",92.72,96.78,91.23,94.61,410015,96.339,94.516,null],["2026-09-25",94.75,94.75,91.51,92.41,345783,95.553,94.315,null],["2026-09-28",93.58,96.54,91.25,92.6,370326,94.962,94.152,null],["2026-09-29",93.53,94.74,88.78,89.38,335169,93.846,93.697,null],["2026-09-30",89.0,91.96,88.58,90.42,285604,93.161,93.385,null],["2026-10-01",90.4,93.68,88.79,92.87,337181,93.103,93.336,null],["2026-10-02",93.46,93.51,88.06,91.11,355302,92.704,93.124,null],["2026-10-05",91.77,91.88,88.74,89.43,274982,92.049,92.772,null],["2026-10-06",89.27,90.05,86.86,89.44,265937,91.527,92.455,null],["2026-10-07",89.96,90.98,87.96,88.28,295162,90.878,92.057,null],["2026-10-08",89.0,93.2,88.77,91.49,341641,91.0,92.003,null],["2026-10-09",91.29,92.17,90.01,91.85,230048,91.17,91.989,null],["2026-10-12",91.83,94.36,89.61,93.74,235379,91.684,92.156,null],["2026-10-13",93.21,95.11,91.7,94.14,256161,92.175,92.345,null],["2026-10-14",94.75,96.06,93.97,95.09,226764,92.758,92.606,null],["2026-10-15",95.19,98.32,93.58,97.97,222965,93.801,93.117,null],["2026-10-16",97.55,101.9,96.85,101.41,108489,95.323,93.907,null],["2026-10-19",101.75,104.18,99.24,103.66,90962,96.99,94.836,null],["2026-10-20",103.43,110.48,101.04,101.79,382038,97.95,95.498,null],["2026-10-21",98.19,100.4,96.26,97.15,332174,97.79,95.655,null],["2026-10-22",97.78,100.17,97.72,99.47,301805,98.126,96.019,null],["2026-10-23",99.1,103.92,98.84,103.27,331867,99.155,96.709,null],["2026-10-26",102.61,103.13,100.33,101.76,266519,99.676,97.19,null],["2026-10-27",101.29,102.82,99.44,99.9,272470,99.721,97.448,null],["2026-10-28",100.17,103.55,99.75,102.78,294149,100.333,97.956,null],["2026-10-29",101.96,103.0,99.79,102.0,262537,100.666,98.341,null],["2026-10-30",102.8,104.99,102.43,104.12,272385,101.357,98.892,null],["2026-11-02",102.39,102.75,95.15,96.46,390924,100.377,98.66,null],["2026-11-03",96.3,98.82,93.59,96.09,376081,99.52,98.415,95.04],["2026-11-04",96.81,97.15,87.13,88.12,454113,97.24,97.435,95.155],["2026-11-05",88.05,91.32,86.65,90.52,335754,95.896,96.776,95.321],["2026-11-06",91.2,92.53,89.07,90.83,288175,94.883,96.21,95.467],["2026-11-09",90.83,91.42,85.02,86.85,337279,93.276,95.318,95.536],["2026-11-10",86.43,86.93,83.88,86.04,288756,91.829,94.435,95.541],["2026-11-11",86.43,88.74,85.81,86.53,240619,90.769,93.682,95.467],["2026-11-12",86.5,89.15,85.13,88.74,270072,90.363,93.211,95.422],["2026-11-13",88.79,89.64,87.8,88.56,201766,90.003,92.768,95.367],["2026-11-16",88.65,89.49,85.02,85.72,203413,89.146,92.097,95.252],["2026-11-17",85.16,87.38,84.68,86.01,241746,88.519,91.517,95.112],["2026-11-18",85.75,85.95,81.97,83.26,104865,87.467,90.731,94.856],["2026-11-19",82.82,84.88,82.6,83.21,92362,86.616,90.015,94.47],["2026-11-20",83.68,84.35,81.55,83.98,303911,86.089,89.44,94.149],["2026-11-23",83.67,83.95,79.87,80.17,252638,84.905,88.557,93.725],["2026-11-24",80.36,82.13,79.07,82.05,228554,84.334,87.937,93.249],["2026-11-25",81.68,84.27,80.13,83.68,264729,84.203,87.532,92.874],["2026-11-27",84.09,86.6,82.57,83.08,278075,83.978,87.108,92.497],["2026-11-30",83.45,84.85,82.28,82.4,220341,83.663,86.66,92.139],["2026-12-01",82.55,87.09,82.29,86.41,255740,84.212,86.636,91.952],["2026-12-02",86.35,88.09,86.03,86.99,206670,84.768,86.669,91.8],["2026-12-03",87.44,87.54,84.14,84.36,185252,84.686,86.45,91.644],["2026-12-04",84.39,84.58,81.65,83.15,214328,84.379,86.135,91.415],["2026-12-07",83.37,84.86,81.18,81.59,229600,83.821,85.702,91.198],["2026-12-08",81.32,82.65,80.8,82.29,212835,83.515,85.377,90.992],["2026-12-09",82.27,83.34,81.56,82.01,188967,83.214,85.057,90.845],["2026-12-10",82.36,83.11,81.21,81.91,207821,82.953,84.757,90.675],["2026-12-11",81.37,81.39,75.68,77.2,304479,81.803,84.037,90.361],["2026-12-14",76.81,78.47,76.78,77.52,196767,80.946,83.417,90.089],["2026-12-15",77.4,78.05,75.57,76.08,197964,79.973,82.718,89.822],["2026-12-16",76.1,78.92,75.81,78.34,171567,79.646,82.301,89.6],["2026-12-17",78.69,82.05,78.59,81.51,78113,80.019,82.226,89.465],["2026-12-18",81.15,82.15,80.36,81.25,56622,80.265,82.133,89.26],["2026-12-21",81.58,82.73,81.01,81.94,181929,80.6,82.114,89.062],["2026-12-22",81.79,85.08,81.18,84.34,211754,81.348,82.326,88.874],["2026-12-23",84.38,84.49,80.63,81.29,190959,81.337,82.228,88.617],["2026-12-24",81.18,81.43,80.24,80.93,190959,81.255,82.104,88.334]]},"NATURALGAS":{"name":"NATURAL GAS (Henry Hub)","mcx_big":"NATURALGAS (\u20b91,250/pt)","mcx_mini":"NATGASMINI (\u20b9250/pt)","micro":"NATGASMINI (\u20b9250/pt)","mult":250,"unit":"USD/MMBtu","tender":"Extreme gap risk \u2014 watch Thu US EIA storage report.","driver":"Winter US weather forecasts & LNG export flows drive 5\u201312% daily swings.","sym":"NATURALGAS","close":3.444,"chg_pct":-2.79,"date":"2026-12-24","ema9":3.594,"ema9_slope":-0.079,"above9":false,"rising9":false,"atr14":0.191,"sup20":3.351,"res20":4.1,"cone_lo":2.964,"cone_hi":3.924,"plan":{"entry":3.444,"sl":3.158,"t1":3.873,"t2":4.159},"inr_parity":"\u20b9320.1/MMBtu","score_p":40,"ev_r":0.0,"deductions":["\u22125: Below/falling 9 EMA trigger not confirmed","\u22125: Weekend / thin liquidity + Jan 8\u201314 BCOM / Jan 27 FOMC ahead"],"verdict":"NO TRADE","bars":[["2026-09-24",3.037,3.317,2.979,3.297,113668,2.998,2.93,null],["2026-09-25",3.209,3.234,3.09,3.196,104862,3.037,2.956,null],["2026-09-28",3.081,3.113,2.975,3.0,212563,3.03,2.96,null],["2026-09-29",3.149,3.156,3.0,3.011,188222,3.026,2.965,null],["2026-09-30",3.014,3.058,2.966,3.026,147009,3.026,2.971,null],["2026-10-01",3.016,3.021,2.947,2.967,153083,3.014,2.97,null],["2026-10-02",2.953,3.051,2.912,3.035,187919,3.018,2.976,null],["2026-10-05",3.019,3.083,2.997,3.066,159487,3.028,2.985,null],["2026-10-06",3.078,3.13,3.058,3.114,157738,3.045,2.997,null],["2026-10-07",3.114,3.252,3.11,3.203,265951,3.077,3.017,null],["2026-10-08",3.288,3.298,3.106,3.168,282250,3.095,3.031,null],["2026-10-09",3.129,3.247,3.112,3.22,211442,3.12,3.049,null],["2026-10-12",3.17,3.204,3.092,3.167,212705,3.129,3.06,null],["2026-10-13",3.176,3.33,3.108,3.283,247487,3.16,3.082,null],["2026-10-14",3.321,3.334,3.157,3.198,255898,3.168,3.093,null],["2026-10-15",3.274,3.323,3.195,3.236,197396,3.181,3.106,null],["2026-10-16",3.212,3.229,3.062,3.116,228782,3.168,3.107,null],["2026-10-19",3.09,3.184,3.029,3.058,182725,3.146,3.103,null],["2026-10-20",3.043,3.046,2.957,2.963,182924,3.11,3.089,null],["2026-10-21",3.0,3.004,2.766,2.79,226787,3.046,3.061,null],["2026-10-22",2.78,2.838,2.726,2.796,156622,2.996,3.036,null],["2026-10-23",2.787,2.792,2.62,2.64,133531,2.925,2.998,null],["2026-10-26",2.54,2.648,2.497,2.602,76233,2.86,2.96,null],["2026-10-27",2.614,2.743,2.551,2.697,105097,2.827,2.935,null],["2026-10-28",2.722,2.846,2.704,2.817,163498,2.825,2.924,null],["2026-10-29",3.032,3.073,2.896,2.952,176729,2.851,2.927,null],["2026-10-30",2.904,2.928,2.83,2.898,163066,2.86,2.924,null],["2026-11-02",2.89,2.978,2.851,2.856,165917,2.859,2.917,null],["2026-11-03",2.86,2.929,2.848,2.895,151240,2.866,2.915,2.962],["2026-11-04",2.907,3.0,2.839,2.959,171175,2.885,2.919,2.966],["2026-11-05",2.951,2.995,2.919,2.947,156459,2.897,2.922,2.968],["2026-11-06",2.949,3.04,2.92,2.998,183409,2.917,2.929,2.97],["2026-11-09",3.032,3.239,2.988,3.218,245546,2.978,2.957,2.976],["2026-11-10",3.214,3.332,3.196,3.296,272130,3.041,2.989,2.984],["2026-11-11",3.299,3.397,3.177,3.215,247347,3.076,3.011,2.99],["2026-11-12",3.239,3.377,3.226,3.34,227559,3.129,3.042,2.997],["2026-11-13",3.36,3.368,3.206,3.23,209568,3.149,3.06,3.004],["2026-11-16",3.18,3.192,3.089,3.122,182228,3.144,3.066,3.007],["2026-11-17",3.121,3.238,3.053,3.208,204023,3.157,3.079,3.013],["2026-11-18",3.203,3.418,3.153,3.372,248879,3.2,3.107,3.024],["2026-11-19",3.382,3.416,3.237,3.268,184152,3.213,3.123,3.032],["2026-11-20",3.25,3.469,3.151,3.411,156517,3.253,3.15,3.044],["2026-11-23",3.281,3.324,3.1,3.184,88824,3.239,3.153,3.05],["2026-11-24",3.2,3.411,3.158,3.323,87724,3.256,3.169,3.058],["2026-11-25",3.331,3.4,3.225,3.269,188713,3.258,3.179,3.065],["2026-11-27",3.675,3.696,3.454,3.491,150824,3.305,3.209,3.077],["2026-11-30",3.449,3.471,3.351,3.383,166686,3.321,3.225,3.086],["2026-12-01",3.409,3.591,3.391,3.485,200415,3.353,3.25,3.099],["2026-12-02",3.516,3.643,3.46,3.552,189458,3.393,3.279,3.111],["2026-12-03",3.514,3.702,3.451,3.659,226879,3.446,3.315,3.124],["2026-12-04",3.679,3.726,3.552,3.584,167317,3.474,3.341,3.13],["2026-12-07",3.49,3.544,3.469,3.477,206099,3.474,3.354,3.135],["2026-12-08",3.51,3.658,3.498,3.607,228060,3.501,3.378,3.147],["2026-12-09",3.598,3.718,3.532,3.648,208283,3.53,3.403,3.16],["2026-12-10",3.678,4.039,3.596,3.974,323839,3.619,3.458,3.179],["2026-12-11",4.022,4.1,3.898,3.971,255063,3.689,3.507,3.199],["2026-12-14",3.906,3.98,3.8,3.939,176976,3.739,3.548,3.217],["2026-12-15",3.894,3.958,3.808,3.852,157370,3.762,3.577,3.233],["2026-12-16",3.88,4.032,3.866,3.897,144640,3.789,3.607,3.249],["2026-12-17",3.927,3.993,3.585,3.607,186333,3.753,3.607,3.257],["2026-12-18",3.63,3.653,3.523,3.571,139102,3.716,3.604,3.265],["2026-12-21",3.56,3.56,3.438,3.499,156561,3.673,3.594,3.27],["2026-12-22",3.494,3.654,3.484,3.579,117940,3.654,3.592,3.279],["2026-12-23",3.537,3.578,3.468,3.543,69781,3.632,3.588,3.284],["2026-12-24",3.536,3.556,3.385,3.444,69781,3.594,3.574,3.289]]},"COPPER":{"name":"COPPER (COMEX / MCX)","mcx_big":"COPPER (2.5 MT, \u20b92,500/pt)","mcx_mini":"No mini contract","micro":"No mini (high margin!)","mult":2500,"unit":"USD/lb","tender":"Skip on \u20b91L capital \u2014 1 pt = \u20b92,500 (>\u20b91,500 cap!).","driver":"China PMI, grid/EV demand, LME inventories, BCOM Jan rebalance.","sym":"COPPER","close":5.455,"chg_pct":0.81,"date":"2026-12-24","ema9":5.406,"ema9_slope":0.017,"above9":true,"rising9":true,"atr14":0.069,"sup20":5.191,"res20":5.668,"cone_lo":5.084,"cone_hi":5.826,"plan":{"entry":5.455,"sl":5.351,"t1":5.611,"t2":5.715},"inr_parity":"\u20b91,117.6/kg","score_p":45,"ev_r":0.12,"deductions":["\u22125: Weekend / thin liquidity + Jan 8\u201314 BCOM / Jan 27 FOMC ahead"],"verdict":"SKIP (TOO BIG)","bars":[["2026-09-24",6.7,6.719,6.7,6.719,1239,6.637,6.614,null],["2026-09-25",6.697,6.706,6.686,6.695,653,6.648,6.622,null],["2026-09-28",6.566,6.566,6.566,6.566,8787,6.632,6.617,null],["2026-09-29",6.561,6.599,6.519,6.543,3288,6.614,6.61,null],["2026-09-30",6.589,6.589,6.549,6.559,1377,6.603,6.605,null],["2026-10-01",6.46,6.533,6.46,6.482,1453,6.579,6.593,null],["2026-10-02",6.499,6.535,6.491,6.492,1129,6.562,6.583,null],["2026-10-05",6.54,6.59,6.54,6.585,864,6.566,6.584,null],["2026-10-06",6.577,6.614,6.577,6.595,464,6.572,6.585,null],["2026-10-07",6.58,6.614,6.58,6.596,1157,6.577,6.586,null],["2026-10-08",6.53,6.53,6.519,6.519,1137,6.565,6.579,null],["2026-10-09",6.535,6.653,6.534,6.642,820,6.581,6.585,null],["2026-10-12",6.689,6.726,6.688,6.699,910,6.604,6.596,null],["2026-10-13",6.677,6.712,6.66,6.678,707,6.619,6.604,null],["2026-10-14",6.675,6.675,6.599,6.611,1583,6.617,6.605,null],["2026-10-15",6.577,6.577,6.498,6.511,1526,6.596,6.596,null],["2026-10-16",6.574,6.607,6.531,6.531,645,6.583,6.59,null],["2026-10-19",6.547,6.567,6.507,6.538,1057,6.574,6.585,null],["2026-10-20",6.539,6.575,6.536,6.567,657,6.573,6.583,null],["2026-10-21",6.506,6.543,6.486,6.543,724,6.567,6.579,null],["2026-10-22",6.376,6.39,6.359,6.363,865,6.526,6.559,null],["2026-10-23",6.477,6.477,6.464,6.476,724,6.516,6.551,null],["2026-10-26",6.509,6.51,6.508,6.508,712,6.514,6.547,null],["2026-10-27",6.622,6.624,6.622,6.622,542,6.536,6.554,null],["2026-10-28",6.628,6.641,6.628,6.641,9993,6.557,6.562,null],["2026-10-29",6.617,6.636,6.539,6.581,3241,6.562,6.564,null],["2026-10-30",6.525,6.525,6.431,6.458,958,6.541,6.554,null],["2026-11-02",6.483,6.549,6.483,6.543,917,6.541,6.553,null],["2026-11-03",6.514,6.517,6.332,6.378,995,6.509,6.536,6.568],["2026-11-04",6.259,6.42,6.259,6.403,1574,6.488,6.523,6.562],["2026-11-05",6.345,6.345,6.241,6.249,940,6.44,6.497,6.555],["2026-11-06",6.182,6.252,6.181,6.218,661,6.395,6.471,6.548],["2026-11-09",6.335,6.335,6.328,6.328,1639,6.382,6.457,6.543],["2026-11-10",6.26,6.262,6.215,6.22,864,6.35,6.435,6.536],["2026-11-11",6.255,6.274,6.255,6.274,427,6.334,6.419,6.531],["2026-11-12",6.179,6.186,6.164,6.182,1119,6.304,6.397,6.525],["2026-11-13",6.08,6.08,6.059,6.08,673,6.259,6.367,6.515],["2026-11-16",6.051,6.051,5.994,5.997,557,6.207,6.331,6.503],["2026-11-17",5.976,5.979,5.973,5.976,470,6.161,6.297,6.487],["2026-11-18",5.692,5.692,5.637,5.66,449,6.06,6.237,6.464],["2026-11-19",5.655,5.66,5.622,5.625,581,5.973,6.178,6.448],["2026-11-20",5.477,5.477,5.457,5.477,560,5.874,6.112,6.428],["2026-11-23",5.734,5.734,5.622,5.627,1115,5.825,6.066,6.414],["2026-11-24",5.363,5.363,5.363,5.363,497,5.732,5.999,6.394],["2026-11-25",5.315,5.332,5.305,5.332,25360,5.652,5.935,6.372],["2026-11-27",5.395,5.668,5.345,5.517,8345,5.625,5.895,6.35],["2026-11-30",5.524,5.565,5.442,5.462,2517,5.593,5.854,6.327],["2026-12-01",5.472,5.556,5.445,5.504,1793,5.575,5.821,6.303],["2026-12-02",5.51,5.592,5.502,5.589,2039,5.578,5.799,6.28],["2026-12-03",5.595,5.637,5.554,5.618,956,5.586,5.781,6.259],["2026-12-04",5.449,5.592,5.429,5.578,836,5.584,5.762,6.236],["2026-12-07",5.486,5.494,5.466,5.469,755,5.561,5.734,6.212],["2026-12-08",5.52,5.555,5.497,5.503,1038,5.55,5.712,6.19],["2026-12-09",5.537,5.608,5.51,5.578,1338,5.555,5.699,6.171],["2026-12-10",5.579,5.579,5.432,5.475,860,5.539,5.678,6.149],["2026-12-11",5.437,5.475,5.386,5.389,696,5.509,5.65,6.127],["2026-12-14",5.411,5.411,5.235,5.235,1161,5.454,5.611,6.102],["2026-12-15",5.25,5.271,5.191,5.244,704,5.412,5.576,6.075],["2026-12-16",5.23,5.273,5.221,5.222,551,5.374,5.542,6.048],["2026-12-17",5.39,5.415,5.363,5.411,681,5.382,5.53,6.024],["2026-12-18",5.378,5.4,5.374,5.383,758,5.382,5.516,6.002],["2026-12-21",5.45,5.45,5.407,5.416,412,5.389,5.506,5.977],["2026-12-22",5.432,5.432,5.361,5.389,574,5.389,5.495,5.951],["2026-12-23",5.374,5.413,5.367,5.411,549,5.393,5.487,5.925],["2026-12-24",5.456,5.461,5.455,5.455,549,5.406,5.484,5.902]]},"DXY":{"name":"US DOLLAR INDEX (Macro)","mcx_big":"Inverse Gold/Silver driver","mcx_mini":"Watch 105.5 / 107.0","micro":"Macro Gauge Only","mult":0,"unit":"Index","tender":"Macro reference \u2014 not tradable on MCX.","driver":"DXY down helps bullion; US 10Y 5.03% limits upside.","sym":"DXY","close":106.06,"chg_pct":-0.29,"date":"2026-12-24","ema9":106.003,"ema9_slope":0.163,"above9":true,"rising9":true,"atr14":0.589,"sup20":103.64,"res20":106.65,"cone_lo":104.584,"cone_hi":107.536,"plan":{"entry":106.06,"sl":105.176,"t1":107.386,"t2":108.27},"inr_parity":"USD/INR \u20b992.93 \u00b7 US10Y 5.03%","score_p":45,"ev_r":0.12,"deductions":["\u22125: Weekend / thin liquidity + Jan 8\u201314 BCOM / Jan 27 FOMC ahead"],"verdict":"WAIT","bars":[["2026-09-24",101.11,101.4,101.0,101.29,0,100.45,99.93,null],["2026-09-25",101.27,101.31,100.87,100.97,0,100.554,100.029,null],["2026-09-28",101.1,101.31,100.98,101.2,0,100.683,100.14,null],["2026-09-29",101.19,101.61,101.18,101.37,0,100.82,100.257,null],["2026-09-30",101.41,101.53,101.03,101.45,0,100.946,100.371,null],["2026-10-01",101.47,102.21,101.46,102.1,0,101.177,100.536,null],["2026-10-02",102.02,102.13,101.67,101.93,0,101.328,100.669,null],["2026-10-05",101.92,102.54,101.86,102.17,0,101.496,100.812,null],["2026-10-06",102.14,102.29,101.75,101.83,0,101.563,100.909,null],["2026-10-07",101.89,102.5,101.89,102.24,0,101.698,101.035,null],["2026-10-08",102.23,102.47,102.03,102.14,0,101.787,101.141,null],["2026-10-09",102.13,102.34,101.92,102.21,0,101.871,101.242,null],["2026-10-12",102.3,102.61,102.1,102.58,0,102.013,101.37,null],["2026-10-13",102.57,102.57,102.16,102.18,0,102.046,101.447,null],["2026-10-14",102.21,102.95,102.08,102.55,0,102.147,101.552,null],["2026-10-15",102.28,102.28,101.88,102.0,0,102.118,101.595,null],["2026-10-16",102.04,102.09,101.58,101.84,0,102.062,101.618,null],["2026-10-19",102.01,102.08,101.77,101.98,0,102.046,101.652,null],["2026-10-20",101.98,101.98,101.51,101.73,0,101.983,101.66,null],["2026-10-21",101.78,101.84,101.64,101.78,0,101.942,101.671,null],["2026-10-22",101.71,101.88,101.45,101.61,0,101.876,101.665,null],["2026-10-23",101.57,101.85,101.49,101.81,0,101.863,101.679,null],["2026-10-26",101.78,102.06,101.58,101.96,0,101.882,101.706,null],["2026-10-27",102.03,102.4,101.99,102.32,0,101.97,101.764,null],["2026-10-28",102.37,102.49,102.05,102.19,0,102.014,101.805,null],["2026-10-29",102.08,102.45,101.85,102.04,0,102.019,101.827,null],["2026-10-30",101.88,102.09,101.54,101.88,0,101.991,101.832,null],["2026-11-02",101.97,101.99,101.43,101.75,0,101.943,101.825,null],["2026-11-03",101.73,101.94,101.62,101.87,0,101.928,101.829,100.931],["2026-11-04",101.7,101.7,101.1,101.51,0,101.845,101.798,100.983],["2026-11-05",101.47,101.71,101.2,101.55,0,101.786,101.775,101.03],["2026-11-06",101.55,102.36,101.55,102.3,0,101.889,101.825,101.093],["2026-11-09",102.24,102.28,101.64,101.65,0,101.841,101.808,101.132],["2026-11-10",101.72,102.41,101.49,102.23,0,101.919,101.848,101.188],["2026-11-11",102.22,102.96,102.21,102.91,0,102.117,101.949,101.253],["2026-11-12",102.86,103.24,102.8,103.17,0,102.328,102.066,101.325],["2026-11-13",103.23,103.44,103.06,103.41,0,102.544,102.194,101.413],["2026-11-16",103.41,103.64,103.33,103.55,0,102.745,102.323,101.501],["2026-11-17",103.6,103.78,103.36,103.49,0,102.894,102.434,101.594],["2026-11-18",103.66,103.91,103.59,103.86,0,103.087,102.57,101.696],["2026-11-19",103.81,103.97,103.59,103.9,0,103.25,102.697,101.792],["2026-11-20",103.89,103.95,103.58,103.81,0,103.362,102.803,101.886],["2026-11-23",103.84,104.53,103.48,104.32,0,103.554,102.947,101.983],["2026-11-24",104.31,104.4,103.75,103.81,0,103.605,103.029,102.066],["2026-11-25",103.86,104.1,103.55,103.67,0,103.618,103.09,102.134],["2026-11-27",103.83,104.06,103.64,104.01,0,103.696,103.178,102.209],["2026-11-30",104.04,104.59,103.99,104.39,0,103.835,103.293,102.293],["2026-12-01",104.4,104.77,103.94,104.72,0,104.012,103.429,102.379],["2026-12-02",104.74,104.9,104.6,104.84,0,104.178,103.564,102.463],["2026-12-03",104.84,105.1,104.82,105.04,0,104.35,103.704,102.542],["2026-12-04",105.12,105.31,104.65,104.9,0,104.46,103.818,102.614],["2026-12-07",104.95,105.06,104.56,104.64,0,104.496,103.896,102.688],["2026-12-08",104.65,104.94,104.61,104.74,0,104.545,103.977,102.759],["2026-12-09",104.79,105.25,104.55,104.65,0,104.566,104.041,102.824],["2026-12-10",104.7,105.76,104.44,105.67,0,104.787,104.196,102.909],["2026-12-11",105.63,105.7,104.95,105.51,0,104.931,104.321,102.977],["2026-12-14",105.49,105.96,105.45,105.92,0,105.129,104.473,103.057],["2026-12-15",105.96,106.11,105.67,105.72,0,105.247,104.592,103.128],["2026-12-16",105.82,106.65,105.8,106.62,0,105.522,104.785,103.223],["2026-12-17",106.55,106.57,106.01,106.05,0,105.627,104.906,103.3],["2026-12-18",106.05,106.47,105.81,106.29,0,105.76,105.038,103.383],["2026-12-21",106.43,106.43,106.05,106.16,0,105.84,105.144,103.462],["2026-12-22",106.18,106.35,106.0,106.11,0,105.894,105.236,103.532],["2026-12-23",106.13,106.48,105.97,106.37,0,105.989,105.344,103.616],["2026-12-24",106.33,106.36,105.97,106.06,0,106.003,105.413,103.686]]}},"quotes":{"GOLD":{"price":3646.7,"prev":3618.6,"chg_pct":0.78,"date":"2026-12-24","ysym":"GC=F"},"SILVER":{"price":42.424,"prev":41.461,"chg_pct":2.32,"date":"2026-12-24","ysym":"SI=F"},"CRUDEOIL":{"price":80.93,"prev":81.29,"chg_pct":-0.44,"date":"2026-12-24","ysym":"CL=F"},"BRENT":{"price":90.8,"prev":90.65,"chg_pct":0.17,"date":"2026-12-24","ysym":"BZ=F"},"NATURALGAS":{"price":3.444,"prev":3.543,"chg_pct":-2.79,"date":"2026-12-24","ysym":"NG=F"},"COPPER":{"price":5.455,"prev":5.411,"chg_pct":0.81,"date":"2026-12-24","ysym":"HG=F"},"DXY":{"price":106.06,"prev":106.37,"chg_pct":-0.29,"date":"2026-12-24","ysym":"DX-Y.NYB"},"USDINR":{"price":92.93,"prev":92.849,"chg_pct":0.09,"date":"2026-12-26","ysym":"INR=X"},"US10Y":{"price":5.028,"prev":5.028,"chg_pct":0.0,"date":"2026-12-24","ysym":"^TNX"}},"news_seed":{"GOLD":{"sym":"GOLD","up_count":0,"down_count":3,"neutral_count":5,"overall_tilt":"BEARISH TILT","items":[{"title":"What will influence gold prices the most in 2027? The biggest factor to watch - The Financial Express","source":"The Financial Express","pub":"Sat, 26 Dec 2026 01:37:00 GMT","link":"https://news.google.com/rss/articles/CBMi0gFBVV95cUxNNGZQUEJYNTZwa0ZTQWxMbWZFSWh2dzJDcTBGWWFqMWNuSHNaYmVuYV93dmVTRDRNZkNsNWVJZmxYVnJFVDNBU1dNVVlPcUFMN0JGQVJPWENVeXpUSTE2SnJiaVlTZ3ljLVFRNnhhV1ZtUkpDYndkdHJkU2hsbkRTV2dQYkN2bUxEWkhhSUc4MUV0bHpXQVloRXMtdkVfT1J0S1JEOW5UNDIxTmtpVFUwZWlWbmhaZ3VjOGlWVFJzb29DUzZETng4TUoteS1UUDgtMHfSAdgBQVVfeXFMT29YVENZQjJRYS00WXprUHBXbTBZRi1pbDllWkNVYmNXdy1Ea05GbGhlZlBQM01ISTVvMEZJNktOVmg5cUViWWRKRmtsYzd6ZXJlNDV4TFBPM3g3dDdpRmdsZnlWanRENjZCaXVDM1NiWGt0OGt0VGU5Q1YzdTE4V1VBWDhORmlCMVN0ZHB1U25pWnRvMGtfVFdrdUE2WFJUQ3VQWGR2R1JiZl9xNjRvOUVONHp1MDVjWEtsMlMwdVEweGhsbWctVjRHbnZYR25wWXpNMmpETmNm?oc=5","tilt":"NEUTRAL"},{"title":"Gold Price Forecast 2026\u20132031: Fed Hike Risk, MCX & INR Rates - CoinDCX","source":"CoinDCX","pub":"Tue, 22 Dec 2026 11:38:48 GMT","link":"https://news.google.com/rss/articles/CBMib0FVX3lxTFBBeUpJY29WVEw0MWowblRfOFRNZ0xpRkhRV0s4bTh0dDJqTFVYSVN2SFRDa21wSUxqRE9TTjBTSV9wcDVJVm1WeEo1U2FSZnpXVWlqNENzeEplN3MxanlSRXRMLVlkNm5veEZHelRQOA?oc=5","tilt":"DOWN"},{"title":"Gold Outlook 2027: Navigating the bends - World Gold Council","source":"World Gold Council","pub":"Thu, 10 Dec 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMiZkFVX3lxTE5Pay1CTDItcVd3djlUWVFVclVYNUVRSkhNeko1QXdvVW8wYkdWd3BGUG1lVjFLcXFQQ0tEdVJGTDluMWpCQlRYRThpamlqdFBYazZUaXhuX2xLSS02MWtiN0h5eElsUQ?oc=5","tilt":"NEUTRAL"},{"title":"Nifty 50-gold ratio today is 2! What does it mean for the Indian stock market, gold rate prediction? Experts decode - Livemint","source":"Livemint","pub":"Tue, 22 Dec 2026 11:03:56 GMT","link":"https://news.google.com/rss/articles/CBMijwJBVV95cUxQV1F6QlBFMW8yUVlEVFc0cENMbGxjUjdUVFdqWlZpTThPLU55aEF4VUhGWUhjaGIyeUQ0UjAtS1kzaGZMb0pMTTM0SjNPcUZxa25jZXAyOXJ5eDFwMlJJS1dMYlZ1N0Y3LWxvU2d2RUx2X0xBV1diMFhjVlJwVEUybHFnWmk4N0pHWlBMc1g1cGlhcUtpRmlYeGFRUjdMRHFwa0VmOUhZRFBRR28xdk1qYjJ2eVhhWDhmODdlR0ZRTTJIV3VGNElBX1k4dHkwSW1iTi1sSHFISUQyZGJJSk9fOHR3Q2FjempleHBVQV8wdjExRzRydW9YcmdNcXRpb3dIQlVUai1TSkRSQ0sxRndz0gGUAkFVX3lxTFBOUzJ0cEhSWG5tV3ZET0NXZDB0S0ZoVDJGSE04WmNrSXpxMVg3bHhpTE9jWHlfbnhhM1RnR1RjbUQwaHFQWTV0QlNGRk00Q0h5UEVYRWFvYWlXQWotYW1rQWtSTC15ZGloUjNyR0RKbnFGMFpPYzNLNkExOWZybjlGMFFoU192X2w5MjhRYmU1R2RfT0Zmd2MzV0hjb1JMdUxEQkhZektxYkhWcWJTS2lQWHZPRV9YV0RNSHJGWTFwcVc0WFMwbWV5cGVCWHhqR01takdmUEstd1drLW9uY1RnT0loTnB0Y3dWSmQ5TVVCT2t2TjUxaGtMTjNIem5qMEIzTW1WWlBHWVdjSWFmY21yRklzUg?oc=5","tilt":"NEUTRAL"},{"title":"Gold, silver outlook: Precious metals under pressure as US rate hike bets strengthen dollar; India buying picks up - Business Today","source":"Business Today","pub":"Tue, 22 Dec 2026 06:50:29 GMT","link":"https://news.google.com/rss/articles/CBMiggJBVV95cUxQbGQtdjBtQVVBcllCR1lQa2lIX2x6ZEJiblNrVmFRYVNEaXJCSW80bDFOdHVXRW9pZl94NEF5Q1ZwWHBySUJVVUtnakp4WmZpdWhTTGlLMlplVWlYbDQ4eDNpOFJHd1E1d0dGWDFuZG9hd2JVcEp4X21hRWFiNkNsNGk2T2JZbm84RTJ1QzM1SEpWNTM5amtWS0ZKZnhtSTh5NVAwa2ZQWDNLQzRfYkxfLUM1LUFXaVVBaGVRMmhQQ3N4MHVqS2dLeWtsTGlXTDlTNTdLUmFFSEs2WkZfMnBYOTA4aDZrMFhGeE54eDEyWWhmT2M5QXNmdXN4bVlSYkxXWXfSAYcCQVVfeXFMT25wTDN0MDF6cDl1QVR1Z3hSSlYweDBXaVB1WlMzY0V5eXpMbGpVT0FOZG1GOGJCV2ZDQTZRaWo1eFN0ZXFpakVVa1BsR1JIVnU0SzRBdTRZaDhSMklrUDBIbEZueUZlMHVSSGFjNnpxMDcyX0t5Y1RlbHhjUHJQZXNNM2FGWUJMOWNaeGhNdTMwYlVpazNUWTU0VEwtOVFxSzRac21zdGwxWjE4SnVLbXE4NXNVQjR5T0NaclVDYzkzR2lVd2ZoX1Q5bWw5QmdiWEt1dmxqZDU3MU9weVpfckRPRXlFa21HTnNUWTgyTEpjRkdlNWpwa0lmUWhERENzOFY5Z3Qzc00?oc=5","tilt":"DOWN"},{"title":"Silver and gold prices in India under pressure as markets brace for more Fed rate hikes - The Financial Express","source":"The Financial Express","pub":"Fri, 25 Dec 2026 07:54:33 GMT","link":"https://news.google.com/rss/articles/CBMi3wFBVV95cUxNOGpHRzhVS05QRnBaeGl2cGhYRVE4UVd6dk5mTFQwNnc2SlN0N3dNUC1MZGFZemIzMmlGejJiRHlDZV92YXBSMU5LYzRLMWZTTm9uTmdwYW1kMmlxN2lib0NPdUlmT20xMlZZbVdnVjE3T1JqTDNyMkduRWVvTXR5X0VXWXZWWUZLY2tEY2FuaEZYYWUzZlZ1NFdVRFpKTng2eHhKSzg5cmZBVXBRMzZVSmgtZl9FWlE4TlBJZ1dldUZhUkI1VGNDcmh4Qk1Zc3E1SjF5bDZpWGE2azZORmVz0gHmAUFVX3lxTFBSdnZwWkhlaWdXZXJoelRsQWk1eFJydk1HTDlTWG5vbFBZYUI5Y2E3Rng2eEFNenUtaTBGaTVYamx6cE1Cd2JnS1JNZnRMcmNvRFhYUVgwSXlrTW4ydktVMjA4MVd6aERYVWZpUTFRZjFRVUJYREFHWTlVUUNQUFpGWHhpeEt6WlhGc2FCbVBHUW1KdnZNc3NuTzN1TnAwYVhFaXN1MW4yRU1KZGg5UTBra1FVcm1ETllVeXJ4TTNidjRFVUFTUWZIOWZnSnhia3hjQXZld0JQN29EcTJUWU9mLVpRR2NB?oc=5","tilt":"DOWN"},{"title":"Gold Price Forecast: MCX Gold, Weekly Loss and Levels to Watch - Univest","source":"Univest","pub":"Thu, 24 Dec 2026 06:51:00 GMT","link":"https://news.google.com/rss/articles/CBMiigFBVV95cUxNTkMybUJaRURoZWtWTFUxZ3o1THliNjFZWkllc2FVLXpBSV9SRGUxc0tFOHpfVnFMRFlHSGY3REphYmR0aG5BUkxIaS1sOTBURXJpR1ZMdUp5RTdldnQ1T3dCNl85OXlRdlpiYzVHcDU3WXBUdmRlR3pBXy16dVNTb3VHZVlTZVJvaGc?oc=5","tilt":"NEUTRAL"},{"title":"Gold, silver prices tumble as stronger dollar, rate-hike fears weigh - Business Standard","source":"Business Standard","pub":"Wed, 18 Nov 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMi1wFBVV95cUxQU0VKR3ZjOTZIamRheW5xYkk5bWYxYjl0bTc0WElGNWtwVDJpUWlSa1BEZ184NGhxVExaM1F5ZC1MLXdfVWNHUkZFUjlMbzIyQ0k3aWxxUmNWck5yMS0zYVFfaWdUWmdmSVV3R2tVcmJoallmSFFBdktlQTR1dXcwTUZNblY1VFZkdENZZmpqdThiM2FjbF81WVJEMXFFaHVmQjhxSjVRR2FoYVF3bFl0X0hiSzJ4NGhyWEl0bzVzWlpwOUlnMU5aY1lPbEJjZnR3R1hMZjFRa9IB3AFBVV95cUxOMXlETFNsZzFfQzAyWVExbjZNLXg1MVlwd1k3ZVVuTGM5ZWc0akNDcVR6ZlBBQzNjbnNBLVpRQzJFdVdwMk81WFBwYTRVZ05QRFl3SV9TMWFOMDR6aUVFRjdjVE1MM3VsRzNuVm9Hb3paWFd1YmpkZ3d2V2oyLVBjOXZ5YXNLaVhacXF5LVNKOXNwMmVGSUJjdHcwaUxkM1RfUW9uenBJUGZ6ckpEVEZWT3VXbExLemc5Z01pcm9fR3RJT2NTbGRIMDJnX0NzNTgxanNrNk41b0RDRG5h?oc=5","tilt":"NEUTRAL"}]},"SILVER":{"sym":"SILVER","up_count":1,"down_count":3,"neutral_count":4,"overall_tilt":"BEARISH TILT","items":[{"title":"Silver and gold prices in India under pressure as markets brace for more Fed rate hikes - The Financial Express","source":"The Financial Express","pub":"Fri, 25 Dec 2026 07:54:33 GMT","link":"https://news.google.com/rss/articles/CBMi3wFBVV95cUxNOGpHRzhVS05QRnBaeGl2cGhYRVE4UVd6dk5mTFQwNnc2SlN0N3dNUC1MZGFZemIzMmlGejJiRHlDZV92YXBSMU5LYzRLMWZTTm9uTmdwYW1kMmlxN2lib0NPdUlmT20xMlZZbVdnVjE3T1JqTDNyMkduRWVvTXR5X0VXWXZWWUZLY2tEY2FuaEZYYWUzZlZ1NFdVRFpKTng2eHhKSzg5cmZBVXBRMzZVSmgtZl9FWlE4TlBJZ1dldUZhUkI1VGNDcmh4Qk1Zc3E1SjF5bDZpWGE2azZORmVz0gHmAUFVX3lxTFBSdnZwWkhlaWdXZXJoelRsQWk1eFJydk1HTDlTWG5vbFBZYUI5Y2E3Rng2eEFNenUtaTBGaTVYamx6cE1Cd2JnS1JNZnRMcmNvRFhYUVgwSXlrTW4ydktVMjA4MVd6aERYVWZpUTFRZjFRVUJYREFHWTlVUUNQUFpGWHhpeEt6WlhGc2FCbVBHUW1KdnZNc3NuTzN1TnAwYVhFaXN1MW4yRU1KZGg5UTBra1FVcm1ETllVeXJ4TTNidjRFVUFTUWZIOWZnSnhia3hjQXZld0JQN29EcTJUWU9mLVpRR2NB?oc=5","tilt":"DOWN"},{"title":"Silver Price Forecast 2026\u20132030: Outlook, INR Rates & Key Drivers - CoinDCX","source":"CoinDCX","pub":"Tue, 22 Dec 2026 11:46:25 GMT","link":"https://news.google.com/rss/articles/CBMicEFVX3lxTE4xZmFWb0FyMlNpTGdJVnM2UTRPMXBmUXBaekJOZ1dKMXBiMHZyaUdJRmpWanRrMlhQQktSdldpbGhsWkJ4UFZkNllFa0VBbktnZWpEMDVydHc5NXlQQ1JEc1pRUXBVU2J3Ujg0YXdoMGE?oc=5","tilt":"NEUTRAL"},{"title":"Silver price prediction: MCX silver close to \u20b91.52 lakh; can rate reclaim \u20b91.60 lakh or slide towards \u20b91.40 lakh? - Livemint","source":"Livemint","pub":"Thu, 17 Dec 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMijAJBVV95cUxPOXpmTDFXZnRLRVV0YVp3RVFaQ0F2SFFlU2Npb0hFSm0taXU4MFIybHhyMHdmV1hWU0ROU1pvRmJYNjhyV2p4MTFVOUpuSEJZSVhCNUdtMVU2TVYyeVEya2pqYklGVnNaT3dpRWhXYS1VaWVKUzhhX1d1TmlSS2J4SGNGSVBTbkJLVlRIVjNoRjNiUV80Z2hzRnpyVWs0dG5RRFc3TEdWZjBJbFl5LTctUHNzd2Fic2M0d2xxUmF3anNsckJ4djZKU2VwMm1xblFCRGpzWjd2bWhfbnMtaFdKTlBMc0JwU1ZBdjYzMm8yU1lpRmdJWE9FTlFhU2hwYUpLbFhNVE5qdW1QSWNm0gGSAkFVX3lxTE5fOVRjY2swek1uWExRSUxzYlBGbWphWGJLTjd5MVo3Q1hCZ21WeEkxY2V2SWNUUDIyRFM3S2c1My1kY2t0dGd6WDk0cXNHYTFKaEo2d0RkX1JGT25QdXFIbkphdkU0cC15Z3NIT3NpWGRJMFRMYXVhaEpMV1NrbkYwOEx5TkhlcGtUSVNXektEX2wwSlh6NkMwM3k5NFBNOVpjc0YxbWp3eFFoT2dFLURudGZfNXNLb2IxaGZLQzZiOXNHM2ZSSVJScVZtRzBBeXUyd0hCZ29XZHZ1TWhSNVMzazY3XzlSclhoN1dzQ3hNZ0x0UWl2cHRIQ29WRWVkUGtCazdiVTBWVVFiUmY3QXA0T1E?oc=5","tilt":"NEUTRAL"},{"title":"Gold, silver outlook: Precious metals under pressure as US rate hike bets strengthen dollar; India buying picks up - Business Today","source":"Business Today","pub":"Tue, 22 Dec 2026 06:50:29 GMT","link":"https://news.google.com/rss/articles/CBMiggJBVV95cUxQbGQtdjBtQVVBcllCR1lQa2lIX2x6ZEJiblNrVmFRYVNEaXJCSW80bDFOdHVXRW9pZl94NEF5Q1ZwWHBySUJVVUtnakp4WmZpdWhTTGlLMlplVWlYbDQ4eDNpOFJHd1E1d0dGWDFuZG9hd2JVcEp4X21hRWFiNkNsNGk2T2JZbm84RTJ1QzM1SEpWNTM5amtWS0ZKZnhtSTh5NVAwa2ZQWDNLQzRfYkxfLUM1LUFXaVVBaGVRMmhQQ3N4MHVqS2dLeWtsTGlXTDlTNTdLUmFFSEs2WkZfMnBYOTA4aDZrMFhGeE54eDEyWWhmT2M5QXNmdXN4bVlSYkxXWXfSAYcCQVVfeXFMT25wTDN0MDF6cDl1QVR1Z3hSSlYweDBXaVB1WlMzY0V5eXpMbGpVT0FOZG1GOGJCV2ZDQTZRaWo1eFN0ZXFpakVVa1BsR1JIVnU0SzRBdTRZaDhSMklrUDBIbEZueUZlMHVSSGFjNnpxMDcyX0t5Y1RlbHhjUHJQZXNNM2FGWUJMOWNaeGhNdTMwYlVpazNUWTU0VEwtOVFxSzRac21zdGwxWjE4SnVLbXE4NXNVQjR5T0NaclVDYzkzR2lVd2ZoX1Q5bWw5QmdiWEt1dmxqZDU3MU9weVpfckRPRXlFa21HTnNUWTgyTEpjRkdlNWpwa0lmUWhERENzOFY5Z3Qzc00?oc=5","tilt":"DOWN"},{"title":"Gold, silver prices tumble as stronger dollar, rate-hike fears weigh - Business Standard","source":"Business Standard","pub":"Wed, 18 Nov 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMi1wFBVV95cUxQU0VKR3ZjOTZIamRheW5xYkk5bWYxYjl0bTc0WElGNWtwVDJpUWlSa1BEZ184NGhxVExaM1F5ZC1MLXdfVWNHUkZFUjlMbzIyQ0k3aWxxUmNWck5yMS0zYVFfaWdUWmdmSVV3R2tVcmJoallmSFFBdktlQTR1dXcwTUZNblY1VFZkdENZZmpqdThiM2FjbF81WVJEMXFFaHVmQjhxSjVRR2FoYVF3bFl0X0hiSzJ4NGhyWEl0bzVzWlpwOUlnMU5aY1lPbEJjZnR3R1hMZjFRa9IB3AFBVV95cUxOMXlETFNsZzFfQzAyWVExbjZNLXg1MVlwd1k3ZVVuTGM5ZWc0akNDcVR6ZlBBQzNjbnNBLVpRQzJFdVdwMk81WFBwYTRVZ05QRFl3SV9TMWFOMDR6aUVFRjdjVE1MM3VsRzNuVm9Hb3paWFd1YmpkZ3d2V2oyLVBjOXZ5YXNLaVhacXF5LVNKOXNwMmVGSUJjdHcwaUxkM1RfUW9uenBJUGZ6ckpEVEZWT3VXbExLemc5Z01pcm9fR3RJT2NTbGRIMDJnX0NzNTgxanNrNk41b0RDRG5h?oc=5","tilt":"NEUTRAL"},{"title":"Gold, silver prices in India open flat as dollar strength limits gains - The Financial Express","source":"The Financial Express","pub":"Mon, 21 Dec 2026 08:36:49 GMT","link":"https://news.google.com/rss/articles/CBMi4gFBVV95cUxNU0oyYi1VelJ5NFlOd3o1NVlRWHNUTERlSUhHZzd4elIwUmdqZnZZTTRkRlJ5bnpPYm1KLTdUWkJobjUyTU94SVRrcnJwcFlGSUdITzFnV0IyNG9rSld5UHYtcXFhQ2VoZHFobEE5a2tEZnlZM25BSGFENTNvWU1IYjJNVGhFT0FvdTA2R0FGLXBtSU8wdUR6eHVwbkVMdWFxLWE5b0V2a1pkOXFlSjdWSVdOS0poTTBBVXNib1RrWnNnakh0SmhZWm9tM2NnZTJZa3prTS1VM1Vub0FidW5LbmZR0gHoAUFVX3lxTE1FMFNMODhxMk1RWFc4UjNmMHBIRUNCaEdHNVpvM3hwOHJwcERWMmJmOERIUlBuaUhRNkM1RFozbk40VFg0eEY4N1dELXdrdVpkZTF3eUlkOHNaSHJiWVYzUjdwWUt4MnFBTTdUVHluRW8wX1VIOENMdUlKU1MtT3hqandrMmJjWEpTOXgyRjFrckFyV0w2clBFT3Rma1hiRFhxMXlfdWhuQzhBVHg0SW8tZ3J1YzZOOU1aNWY0NHU1Ti1XVWdFY3JIeTNPTVEwSzU4cXpwT2tqRDVQYTRQTGlYYXM1clM0aXM?oc=5","tilt":"UP"},{"title":"Silver Rate Prediction in India for 2026, 2027 and Next 5 Years (XAG/INR) - LiteFinance","source":"LiteFinance","pub":"Wed, 16 Dec 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMinAFBVV95cUxPODJoWHlXdEhEeFl3aFFQTUxrdHhIUWVzbEN5cUlZbHBXUTQzWDc4eGYtbDlCUEhjSWJXcVY2MVFGZWxvX0NZYjNrZzVkeXVsd3RTTXgteFVYMWE5M19ZdjhHMXd4S1kzS3lFQVhuV3IwdVhZS3dua3FhZkV5U3ZJX3J1ZWRuUHdMajA5N25YMGFjTWhLQm8tVGJTYkk?oc=5","tilt":"NEUTRAL"},{"title":"Gold Price Forecast 2026\u20132031: Fed Hike Risk, MCX & INR Rates - CoinDCX","source":"CoinDCX","pub":"Tue, 22 Dec 2026 11:38:48 GMT","link":"https://news.google.com/rss/articles/CBMib0FVX3lxTFBBeUpJY29WVEw0MWowblRfOFRNZ0xpRkhRV0s4bTh0dDJqTFVYSVN2SFRDa21wSUxqRE9TTjBTSV9wcDVJVm1WeEo1U2FSZnpXVWlqNENzeEplN3MxanlSRXRMLVlkNm5veEZHelRQOA?oc=5","tilt":"DOWN"}]},"CRUDEOIL":{"sym":"CRUDEOIL","up_count":2,"down_count":1,"neutral_count":5,"overall_tilt":"BULLISH TILT","items":[{"title":"Crude oil price today: Brent edges up as OPEC projects higher demand outlook - BusinessLine","source":"BusinessLine","pub":"Tue, 15 Dec 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMi5wFBVV95cUxPQmdYcGJNVEN6SlhPSTV4OEdMM3ZsMUhERUFDUTNsbENoVjM0a01uR2o2WF9vNTdJM3MtcS1pTkEtWEMyNE5hQTc5QnFoYUsyXzVXZDVCaTgzemVuWU5mR3lQNGZnRF9wR3RWbGE3bHVFd1lPRVhoQVdrSlFrS29CX3RwdGk3VGxtT3JvcnVrdnh5eE5hcHh1NlNicS1BbElIakpTQm16WGxGalUwYnRaMTFBeDF4enRwZDE2WnF5NnNMV05LODdFbXo3a0dGWDdwVEpNeUdiQ3R0ekxwTFRKMFVJTTRSOXPSAe4BQVVfeXFMTThxRWpkNFJzcWlpR2k3S0RWRmlHaEV3SWRVcFdCd2hfQjVJVGtfR2Z4cjVPM3Z1S2N1dmxzcFFNbE9mR0tNeTVORzRBclVsNXh3T1ctejE0blZwd1lheWk2M08xUThPQklOYUNiZWdReDl6WDJGaGhJbnRZVjFvbFR4cVhGZmU3elgyWjNBcER2Sk5yYjdoTHlSaW5VYmVudndEVjU4Ukl3WUFqN0p3STVZOGdVaDRMR1BQSk5FVTdHLXdZeUp1WlhHVElRdGFfeE5LeTZmUXZoV1ZoVU56N1dpRjc1SEwxMnU2OC1CZw?oc=5","tilt":"NEUTRAL"},{"title":"Brent Crude Oil Prices Near $95 per Barrel Amid Middle East Tensions Ahead of November 29 OPEC+ Meeting - Kotak Neo","source":"Kotak Neo","pub":"Thu, 26 Nov 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMipwFBVV95cUxQOFpseGk3SEppd19FQVVOUHBhWFFuOUlfczdWc1czYXJ5R3ZvdGtiVnhoTG9lcVkwcXlScXlybXEtanIyZGxIenZZZk94eUQ0ZVM0bUJMbU1VcDNUSWxFcU9EeTVwZnhfNDlWSXRoUk8tSm9uek13RUNlRVJPYWVWUFJidlhiM2hrRlJHbll2Um94dzg0WmlybmFQclhMY3otdHZDR1VVOA?oc=5","tilt":"NEUTRAL"},{"title":"Oil Prices Rise for the First Time in Weeks, But OPEC+\u2019s Big Call Is Still Ahead, With Brent at $96 - NiftyTrader","source":"NiftyTrader","pub":"Mon, 30 Nov 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMiekFVX3lxTE5lZnAyN3VLb2hxeDFmYmNidV9aVVR5ZlZZUjFfLU5hcjVZNGpCVlB2dkIxX1lxTU4wRXVYdUd2d0ZwbmREVGZQTGxNQTBKWV9CcXhMLTNlVFlXSllLMGMtYUF1am1hNGlDblV3d0h6bDZGOTBxNVJCNWt3?oc=5","tilt":"UP"},{"title":"Crude Oil Prices Fall On Lower Global Demand Growth Forecast; Brent Oil Near $88 A Barrel - NDTV Profit","source":"NDTV Profit","pub":"Thu, 13 Aug 2026 07:00:00 GMT","link":"https://news.google.com/rss/articles/CBMiywFBVV95cUxOeXlGQUkxZm1kUjd3b2NVWTg5SDJ6NXktX3NYY2NCbWMxM3RzaVMyN2hxaGJRaHhOWUpvUnBxdmhkSFZVTER3V01tVzJ3cHl0c2hIY2N4dGowYTNTbEFzYnVZREhMRjgxenV2NTdxVnFYX3BfN0NBVFNQd05fWVV4SlpGNFQ2cXZ5andKYmdqVjdJMkRHUURQX3NoWnFBWGJkeGtxRE16dk5IdDU5SVhmNjhGNjVCeWZMQ0o0MDV0ZDJyTFlPSlF2Y0tEY9IB0wFBVV95cUxQOWhLemZDX1R2aU9xOWVaTmw2UE4tQUgtU2tpWGVfUzZsb2dUWS1ScDNubjNjaENNMmJaRjZVYXJZamJURlVlZURWNS1TYXUxLWo2UTdXVGF3T2U2RjBwekVzQXlDMDVzSEF6dThRVS1jMHVBWnBhRWJqTE12c0ZZaFEybEV4V2RxN2I1OTF3NFhkUkRyUllwLWUzeDA1c2doQTFaWTA2OW80YVBRa2ozaEJqeTJwMTRINFNGYTNPOE1qUS00RnNSdzdkV3dvNTFxbmxF?oc=5","tilt":"DOWN"},{"title":"Oil Forecast, News and Analysis (WTI) - FXStreet","source":"FXStreet","pub":"Mon, 10 Aug 2026 12:53:12 GMT","link":"https://news.google.com/rss/articles/CBMiUkFVX3lxTFA4SjV0elJOaTh6SlJmazhrWUZmaFVHQ2dySG94akVvQnNLR0dkZW0yZ0ZveU9LSy1KX19TMy0tTkhqRS01ZktIb1NTeGVEYllWMEE?oc=5","tilt":"NEUTRAL"},{"title":"Crude Oil Price Forecast for 2026, 2027, 2028\u20132030 and Beyond: WTI and Brent Outlook - LiteFinance","source":"LiteFinance","pub":"Tue, 22 Dec 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMiiAFBVV95cUxObmdYNGNXYXk4UEdoY0txN0hKa205N0dTWk1Fd2VSSGM2LWNtdlJtMXhJanZSRXZQT1l5QWxLRF9mdlJVOWV3M3lJejlxSTl2Y29yRG1xSkVNWV9YSlg5WC1admhGYW15ZUppRTlULWkxYkVaN0VFUHgzY1I4RlN0cjgyRDI0M2lw?oc=5","tilt":"NEUTRAL"},{"title":"Crude oil outlook: US-Iran talks, supply risks likely to keep prices volatile - The Times of India","source":"The Times of India","pub":"Sun, 11 Oct 2026 07:00:00 GMT","link":"https://news.google.com/rss/articles/CBMi8wFBVV95cUxPSExfRDJYekloRWdBLS1CVkQzYkh1Vi0zR0xRUTI0bjFTZVdPU05EZ0pUeU1aVHRLTlhhVFJBLTJKR29FOXdxbEo5MklBX0hzZl9ERVNsT25Kay1IaHQxZEU1N1hDbVJpcVlPYWtsbXlQelFNay1YSG9ZUTlGOXdWZlNsRmNXTDdvV3BEem0yU25majM3RjlWS1RmSUZ5ajdSX3EzZW5zV2d6V3NvaVBpbDhya1VXaG5yVTRIYkR4SjJlWlFjbHl1REZsaVZCTExjTVo3N3dHcHcxdnhadWFCX08yOUVLMzJfTDd0NUJBNzh6cnPSAfgBQVVfeXFMTVJNY05RSVozUWxTVTRDNkRuQTY5bHM0bnhiSVU2bkE5S2U1Y3lrNVNnR1gzeTEzNDBhRkV4NHRyaW9KMEJibFpTYjhtYXpOVmdTbzJidE95bVhfcnRpQW9ndFd2bmJNUGdSUFkwZkxCNGduZ2JEOUlFZHZzVTB0d1diOTlxQ0Y4Q0xzb3I2LXpEYjBVbUJsejZCQWRNdU9UeEoweGJDWWh3TTVOcW5WdzZCMExCeDR4dTExbUNWZmZtRDhWMUNsMFJ2bWFrcDRQQk9SN0FVb3dxZTZVUHlQRmZoM0w2QlNBeW5DQjAxSHh1OFpwcUI0YkI?oc=5","tilt":"NEUTRAL"},{"title":"Brent and US crude prices jump over 6% on September 10 - Nation Thailand","source":"Nation Thailand","pub":"Thu, 10 Sep 2026 07:00:00 GMT","link":"https://news.google.com/rss/articles/CBMiYkFVX3lxTE1Ca1dDc2RCWGlfYzlEZEtrNVYzMzVoSk9fSEc0eFFGUlBBbl9NZnVrYzVFblF2TjNPQllNcjBCUUZwQWFFeGxIbVlUZ2dLeEJLdWJmMzRURk1NbDIzVkxlNVVn?oc=5","tilt":"UP"}]},"NATURALGAS":{"sym":"NATURALGAS","up_count":2,"down_count":1,"neutral_count":5,"overall_tilt":"BULLISH TILT","items":[{"title":"Henry Hub Natural Gas Weekly Futures (Apr 27 D02) Trade Ideas \u2014 NYMEX:HHW02J2027 - TradingView","source":"TradingView","pub":"Wed, 23 Dec 2026 20:11:03 GMT","link":"https://news.google.com/rss/articles/CBMiiAFBVV95cUxNV0VjaTlwU3d2TEVEYzFlSHlyRHVRX28ybTQ4VDhFakVmMTlzcEdKc0xlRVNROC1kZ3FkSkg4bG1yUU9HbUhPam1IQkhuWDFvbUJvdzJNbmZBb243UUsxcUVBTHZZQ196dUNvQXhBUGRsRHo2VEhEQnR3ekJQWmpGTUo2eUZIcVYx?oc=5","tilt":"NEUTRAL"},{"title":"EEX TTF EGSI Natural Gas Day Futures (Jan 2027 D01) Trade Ideas \u2014 EEX:G301F2027 - TradingView","source":"TradingView","pub":"Tue, 22 Dec 2026 04:37:35 GMT","link":"https://news.google.com/rss/articles/CBMihAFBVV95cUxPeFBtRGR1LUczYkJZNTNQWGVEeWc3NWItMjdORk5XOHI3Y2UxMFZYbGxzNFUzbTV1TUlrQ255a0sxMnRnOEdiVFFjWWtyLUtrbUFUdGtuWXNyNFZpcXVpSm1yNVhVMndzUkloemtsS05wMmlrdjdQaHdFaDN2UUhQMUh5bDM?oc=5","tilt":"NEUTRAL"},{"title":"We expect Henry Hub natural gas spot prices to fall slightly in 2026 before rising in 2027 - U.S. Energy Information Administration (EIA) (.gov)","source":"U.S. Energy Information Administration (EIA) (.gov)","pub":"Wed, 14 Jan 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMiY0FVX3lxTE5jOHdqZ0N2VFVKT3djZDJETVc4M3NsOGx5ZVBZdXM4N1pVemNHQmYzbUx3OC15bFVuMExCTWlYR2JiV1hNSmozZFAzMF9pSDdfZ2JCMzRKZFhEMWRzVkpKclAydw?oc=5","tilt":"DOWN"},{"title":"Natural Gas Price Prediction for Tomorrow 22 May 2026 | MCX and Henry Hub $3.04 - Univest","source":"Univest","pub":"Thu, 21 May 2026 07:00:00 GMT","link":"https://news.google.com/rss/articles/CBMihAFBVV95cUxQcXJPV0dpMHl1dk1mV2pIdWV5ck13cFpjUThLVnhCZngxS2RxQmNnaGhBNTA0QmhZbWlLejFGbWZNbHU3UTNST0hxMTlMSWRsZ2pmTHZITllfTGRTdmxSaVFUU2lXNlNWTjQ4bVZVVW14STlnNllrU2J6STVPLTR4bmVyTHU?oc=5","tilt":"NEUTRAL"},{"title":"Natural gas remains range-bound despite seasonal demand surge - The Economic Times","source":"The Economic Times","pub":"Sat, 05 Dec 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMi1wFBVV95cUxNRjVERUZHVmp4OElGTXhPYVIzbFVzY05xZy1BUVFhcUx4RHN0bFV4ekVVUDZFd2RLX1NxOEpQalEydWNFRC1jd2NTc2QxNk5YVU1Bd21RX3p4ODNRUU92U3VlYS1rZmxBSUZ5ZGJxVS1nek1NcklfS0dqalVCMHZtdXo3TXpwMS1Tem9qU01xZkpSZF9CVzNTWTZxRm9pVWdyUTNFOVZzSlotVENMVFQ5UndFRmVpY2tSOVlWbUxpZWtNUTczcVpTYWVIUEc2MlllSkFPS0laUdIB3AFBVV95cUxOVG5MMzI1NDRHcjNJUmZCVjF4eVpRSm9NdC0wS29oeGNJcVFvaFZsOGh4UmFFYjhiMDRpUkhodGhiZmhMeGNycjctZlo2X1VRUVBWN3JOSTdwMzQ1aDhQUE95dTllWENOY250RVphSk9kOExoVHZVc0trdFZILXI2bU1IZjV2Mm4xU3lDbEJGdHZCTjY1RlhlWUQ3dzVTWVV0eHhFSl9Beno2RVJWbE0zTmRBbGNxX2d5clNiNEJhQm90dnJhOURDYmlWem14UU1teEFXemhQREl6Z1d6?oc=5","tilt":"UP"},{"title":"Natural Gas Price Prediction for Tomorrow: 22 Sept 2026 - Univest","source":"Univest","pub":"Mon, 21 Sep 2026 07:00:00 GMT","link":"https://news.google.com/rss/articles/CBMigAFBVV95cUxPNFp5ZlJxZnlDYjdhc3RnV1A2amJPTklfYmR1UkJRVW12M3lJb1hKZ1p4bThlLXM2RXpSZzZNVklsRlpieWx0REYyV1NULXBSTUlTNHBnME04RF96Ry14RXRNMzBwOG92NXROSGFWQXpTaExWSXJENVBKVzYzYzl6dg?oc=5","tilt":"NEUTRAL"},{"title":"Natural Gas Prices Surge 23% on Cold Shock and Short Covering - Investing.com India","source":"Investing.com India","pub":"Wed, 21 Jan 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMipwFBVV95cUxPa0ZCSXZMeUlIcU1hT3N2STJsX0U2SXVROXYzZW5EaG9YYXQ5VWoxQm1OVnBhbXVkbmNYNmVGeTRLZ0x4X2NtT01wbmgycWs1OWxsV3F3WE5wNDBaYS1ib3lVeThwU1JDY0UzWTNxUnNuUWdLTXlVb2ZMT1RCeVNLR24xTjN4VGU4WEZ2bnJEYnhCUUpCLVNmRDJKazd2Ry1TeWdMZHlDVQ?oc=5","tilt":"UP"},{"title":"Futures Settle: March Natural Gas Sinks Whopping 26% as Forecasts Shed Heating Demand - Natural Gas Intelligence","source":"Natural Gas Intelligence","pub":"Mon, 02 Feb 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMiuAFBVV95cUxPZV9RMG45Y0VYYUdkaktvOEh2M3c3SVNINUYwS0xaZW5rWGdEZ05WRFNVcjFjOHlCU1dVOE1lQ05GY25ZX1dfNW01alA0TXYzNW4xM185bzlnUnc4ZUZ5N3NNenZ2aV93Y1BMRWtyLXJ0TUs5cEZVN3FZaDM1OVVxUTdtWjhneUllQ1p0S2FyNTRzektXYlBhd0hDTEx5RFoyR3FoTFV6UzEzN3JBNlhPN29nY3lHd2NI?oc=5","tilt":"NEUTRAL"}]},"COPPER":{"sym":"COPPER","up_count":2,"down_count":2,"neutral_count":4,"overall_tilt":"MIXED / NEUTRAL","items":[{"title":"Copper Market Forecast: Top Trends for Copper in 2027 - Nasdaq","source":"Nasdaq","pub":"Tue, 08 Dec 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMigwFBVV95cUxNWF80RXVNek40Y1FnNjdWZlJVY1dHWEVwdTluMU9JNlNMYWxvM2VMRnJpdTdKUGh4dHNwd1JfS3hDTFBWUTRKV2c4aEpZdWFEbXhCUnl4SHA0N0ItT2U0d0UwdkREVGdTNk4xX0dHdFdJbjFUWVZ0eV8tSFNyQVJBc1pvdw?oc=5","tilt":"NEUTRAL"},{"title":"Copper rallies as Chinese buyers return to market, demand outlook brightens - Business Standard","source":"Business Standard","pub":"Thu, 17 Sep 2026 07:00:00 GMT","link":"https://news.google.com/rss/articles/CBMi1gFBVV95cUxQZmhsS3VHRHlfbjc5TnoySTVuWmdIT19tdk9ub3FRVGRjX0xZdWNxNXZlN2NnLUdsN3pDcFpjbWVLNk5uSUc4SjhwRFJPU1VxbXBqNGplVGpPRXF2N0gwVk93dTI0R1pmLU5FZGdWSmxBbXlmRDh2ZmJfZ3RGd1NKSTlhNlh0eFF4ZWxGX2ZyTWU5NmxGcUJYM0ZjVUhId1QyVkpxNk9nd0gxTEtudmFzS0hBS1F3NGdocGpLck8tcXJMbUxJOUNFVWREd1VYc0NkbEZoa2tR0gHbAUFVX3lxTE1IY0xmdVU5SGw1Wm1zMVFKWld4eFRRYmNpUl9Ya0xjVG1kNjNKWjhOV3RYZVFMNklOYVd2ZHVUc1BQcWVXQVJxeTVva1puWVVEa3B1Uk93SW1iYVN6N3FpcjltSm5YRUJXZ1FDclFXaXFtSDFsaXJKMjBKNzZnMHREcGwxZVVfcGtXNWZnVlpob2x2X0ZhSXl0Y1F0cEJhc0JSYnFnY01xaEtOeWNDUGdxeklWQjA4emZoY3E4STUweTdqS3J1RW9HRlhEcTVXREI2NWRKN3JBczlUYw?oc=5","tilt":"UP"},{"title":"Copper Price Prediction: Forecast and INR Outlook - CoinDCX","source":"CoinDCX","pub":"Tue, 08 Dec 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMickFVX3lxTE5Ub2U4VWFfVVFGUjZzd2k5Ymc2aDlsM3BWa1BOdWRHU1hWZ21rbUpiczdOcS1HRUI2R2oxQnJDZllOd2QzczBSRGdRMG10TE01RTUzN1hQSTlMenJRcFE5U3Y5TmFMS2hISjBzalFqOXlVdw?oc=5","tilt":"NEUTRAL"},{"title":"Copper Price Today: MCX Copper Above \u20b91,400 as LME Hits Record High - Kotak Neo","source":"Kotak Neo","pub":"Tue, 08 Sep 2026 07:00:00 GMT","link":"https://news.google.com/rss/articles/CBMilwFBVV95cUxNOU1pelg5UEdGeFRQdGcxNXR0Sy1fRF9LUXI0U0o1b25Yd1hOeXV4YThFaEdxNW1pbC1aQXRTZGhtSTZ0RWx0TUFjZHdzUnU5clQwTUxjNVpxQklhX1Zic09ET194TllmYkowU28xZGNZQkh3dkR1SlJsanR5MVp5VHhZZG9NQjBkc3c3VnQ4M29tdGJBNTRZ?oc=5","tilt":"UP"},{"title":"Morgan Stanley warns of copper scarcity: Why US stockpiling threatens global supply - The Financial Express","source":"The Financial Express","pub":"Thu, 05 Nov 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMi2gFBVV95cUxQaWZRRjc4MFRCTjdhbm8zS0V4Zjl1WC1xczhrenRvY3Q5UVBYNWRYb2lQTzBERjdxR21JMXFlampzZnRwUDNZYmpjZFRwaEE4X2tYZXZlMDA3SFJFZUFMT25LUU9KYUZnSXdwS0NXQXVUYmJNN0FMUE9JMy00bERrbGxwQUZtY1ZCZU9PZTJMZkd5d1FSbGNNZ2NveUtTejZ6V19fZEc4emVDTGpTckhWQ19tUVd0bC1XN1ZweUJldnNTM01VaGZONlVpOWgtMVpFOVJkYWtXMEM3d9IB4AFBVV95cUxOMno2Q29WQlVlNlZiVFRmSW5halNHcWRzcE5xOUd1Qi1XNDduX2VJRXdfSFgzVW1sSmotTk1kTUtWOHJMeV9XUEwxbXBCa0Q5Nk1uZ2dNUGh6dG5vb1YtUXZFMTBtTTVnd21xLWRkdWFmYk9SaVNlYkdLVGdPSXVVMXd0WGphRGpFTTBwWnV6T3FSdmR3RzVEV1hzQ0xvVWJlMjNHNTQ4YkNBdFMycVloa0VTNEhLd25NUnAwT01yN2lUelpPY3dSX25ubGtnUXU2Wmo4Rk9VQVVjNjBYazJtbQ?oc=5","tilt":"DOWN"},{"title":"Copper hits all-time high at $14,533, up 16% in 2026: Why falling inventories could drive prices higher - Moneycontrol.com","source":"Moneycontrol.com","pub":"Tue, 08 Sep 2026 07:00:00 GMT","link":"https://news.google.com/rss/articles/CBMigwJBVV95cUxQMGdBX3dKYkRyQVI4M1B3bUszTlZsMDJxRmUyWlRKVVc1dHdwTHNjTTlDOWRyZnZUbEtIbXZWQkRzT0pJT3h4N3lVR3BUNnNJd3UySGhqSTQwZ01ZdlhWQi1SOEtlc296UkxmbHdpRGEyeTlKbFJIbnNVYmJfeldydVlfNTc3YlpPUFZselNNZVRwX3hsQ2Y5Y3JncER2QTZvbzNTM0dtNnEzVjlDN2JOUGp4d3k4dUQ3NEVfSWpHV3FlVW9kRmdNM2NRNVlOWVBwRnkySmtiYU1XWXVCOHFLQmloV3pwelVPeGd0R3EwblZDM2FreUxGdlR6S24xazgwT2xZ0gGIAkFVX3lxTE1HUVJWc2x1M2Q5dHpBTlBsbHVweWZUdXdOS1dxdXZqN1pQZXJ5VllZaTJqNTRNSTYtVlFUZ0M0U0dMWUxFLWRxXzRrZEJsaFBZaHpDZDFjYlJLMDV5M05lVncweHJfTFhRS0RQLTZmNTkwNk5XYTllMEVWM1JwOGJxdTU4eHd3WHhNZDF3S2pka1Izclh1bDdHc2xwTl9sMGg4NjFCUGtJZlNZNjYzZjI2NWdvekl4SjZ5YnRqOUUtZmUyVGJzcDcwWllVd1FDNU5fd0pXQWZPbmhJb3RyTWpUMjJINVY1Y2JEd0tGY3E4QnhlanlrcUpOMkZRYTFZUG1yOGUwTHZRYQ?oc=5","tilt":"DOWN"},{"title":"Goldman Sachs Projects Copper Prices at $15,600 per Tonne by December 2027 Amid Supply Constraints - Yahoo Finance UK","source":"Yahoo Finance UK","pub":"Fri, 13 Nov 2026 08:00:00 GMT","link":"https://news.google.com/rss/articles/CBMijgFBVV95cUxPeXJSbGNvX1VybHAxcTVTNUpqZ3F0WlNGaGRlVUs4OXhOenZUb3pTN2tJWFdKQXNOQWZyVjk4UmpDQ1A0OVdfN0VsaGVmaDc1NGVRbXU3TVJSdTgteTQ3LUFKWk8yaTdhd1VtdEdSdHZlT2NuTnd3RUpFREpMNmc0aFo0RXRBUU1paGFheGNB?oc=5","tilt":"NEUTRAL"},{"title":"Copper price slides as China data weighs on demand outlook - Mining.com.au","source":"Mining.com.au","pub":"Tue, 29 Sep 2026 07:00:00 GMT","link":"https://news.google.com/rss/articles/CBMiiAFBVV95cUxQUTN4d0Z1Smd1bXZHZnNvbmJtU21kQmcyMXZEWFFPMnBHN01icDFLNWlGYjlaQVc5QUVNamdBejgtQXRQUzFnQU52bjVtUGFXazhqU1NDRzAwcjBZMllDbVZEOXAxWF8zWUZDOGxNQUtOWU1QYmZPcVhhOFdWUjgtUGlIMklGeVNp?oc=5","tilt":"NEUTRAL"}]},"MACRO":{"sym":"MACRO","up_count":0,"down_count":0,"neutral_count":0,"overall_tilt":"MIXED / NEUTRAL","items":[]}},"luxalgo":{"builtAt":"2026-12-26T03:55:41.011Z","source":"LuxAlgo Hosted Edge Stats MCP (Live, No-Auth Public Engine)","vela_auth_status":"OAuth pending in Antigravity (signed in on Claude Desktop)","vela_bridge_url":"http://127.0.0.1:8820/webhook/vela","symbols":[{"sym":"GOLD","intl_label":"COMEX Gold / XAU","vela_url":"https://vela.luxalgo.com/chart?chart=maximized","mcx_url":"https://fyers.in/web/symbol/MCX:GOLD27FEBFUT"},{"sym":"SILVER","intl_label":"COMEX Silver / XAG","vela_url":"https://vela.luxalgo.com/chart?chart=maximized","mcx_url":"https://fyers.in/web/symbol/MCX:SILVERM27FEBFUT"},{"sym":"CRUDEOIL","intl_label":"WTI / Brent Crude","vela_url":"https://vela.luxalgo.com/chart?chart=maximized","mcx_url":"https://fyers.in/web/symbol/MCX:CRUDEOILM27JANFUT"},{"sym":"NATURALGAS","intl_label":"Henry Hub NatGas","vela_url":"https://vela.luxalgo.com/chart?chart=maximized","mcx_url":"https://fyers.in/web/symbol/MCX:NATGASMINI27JANFUT"},{"sym":"COPPER","intl_label":"COMEX / LME Copper","vela_url":"https://vela.luxalgo.com/chart?chart=maximized","mcx_url":"https://fyers.in/web/symbol/MCX:COPPER27JANFUT"},{"sym":"DXY","intl_label":"BTCUSDT Cross-Check","vela_url":"https://vela.luxalgo.com/chart?symbol=binance:BTCUSDT&tf=D","mcx_url":"https://vela.luxalgo.com/chart?symbol=binance:ETHUSDT&tf=D"}],"edge_stats":[{"preset":"event-day-cpi","title":"CPI Macro Day (BTCUSDT)","n":83,"win_pct":53.0,"ci95":"42.4\u201363.4%","mean_pct":"+0.44%","range":"\u221212.4% to +10.5%","takeaway":"Extreme two-way macro spike \u2014 enforces 6:45 PM IST T-15m trim."},{"preset":"event-day-fomc","title":"FOMC Policy Day (BTCUSDT)","n":55,"win_pct":60.0,"ci95":"46.8\u201371.9%","mean_pct":"+1.18%","range":"\u22126.5% to +13.4%","takeaway":"High tail risk on Jan 27 Fed \u2014 keep size small or flat."},{"preset":"doji-follow-through","title":"Doji Candle Follow-Through","n":306,"win_pct":48.4,"ci95":"42.8\u201354.0%","mean_pct":"+0.06%","range":"2026: 39.1%","takeaway":"Coin flip alone \u2014 matches NSE 218-stock test (51.7%)."},{"preset":"engulfing-bull","title":"Bullish Engulfing Follow-Through","n":254,"win_pct":45.3,"ci95":"39.3\u201351.4%","mean_pct":"\u22120.22%","range":"\u22128.9% to +9.6%","takeaway":"Negative edge alone \u2014 use only for stop placement."}]},"parity":{"gold_10g":125298.21,"gold_1g":12529.82,"silver_1kg":145766.07,"silver_100g":14576.61,"gsr":85.96,"usdinr":92.93,"us10y":5.028},"lot_table":[["GOLD","100 g","\u20b9100"],["GOLDM","10 g","\u20b910"],["GOLDTEN / GOLDPETAL","10g / 1g","\u20b91"],["SILVER","30 kg","\u20b930"],["SILVERM","5 kg","\u20b95"],["SILVER100","100 g","\u20b91"],["CRUDEOIL","100 bbl","\u20b9100"],["CRUDEOILM","10 bbl","\u20b910"],["NATURALGAS","1,250","\u20b91,250"],["NATGASMINI","250","\u20b9250"],["COPPER (no mini)","2.5 MT","\u20b92,500"]]};
+const ITEMS = D.items, PR = D.parity, IS_LIVE = ["127.0.0.1","localhost"].includes(location.hostname);
+if (IS_LIVE) { const eqL = document.getElementById("eqDeskLink"); if (eqL) eqL.setAttribute("href", "http://127.0.0.1:8830/"); }
+else { const sb0 = document.getElementById("sseBadge"); if (sb0) { sb0.textContent = "LIVE QUANT · EOD SNAP"; sb0.className = "pill p-bull"; } }
+const ORDER = ["GOLD","SILVER","CRUDEOIL","NATURALGAS","COPPER","DXY"];
+let active = "GOLD", ct = "candles", sub = "vol", tool = "cross", vs = 0, vc = 65, drag = false, dx0 = 0, vs0 = 0, pPt = null, mp = null, geo = null;
+const ov = { ema9:true, ema20:true, sma50:true, bb:false, sr:true, plan:true, cone:true };
+const esc = s => String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const fmtP = n => (n>0?"+":"")+Number(n||0).toFixed(2)+"%";
+const sgn = n => n>0?"up":(n<0?"dn":"muted");
+const ldD = s => { try { return JSON.parse(localStorage.getItem("mcx_dr_"+s)||"[]"); } catch(_) { return []; } };
+const svD = (s,a) => { try { localStorage.setItem("mcx_dr_"+s, JSON.stringify(a)); } catch(_) {} };
+let draws = ldD(active), sse = null;
+
+function renderTicker(q, pr) {
+  document.getElementById("tkStrip").innerHTML = [
+    q.GOLD ? `GOLD <strong class="gd mono">$${q.GOLD.price.toFixed(0)}</strong> (₹${Math.round(pr.gold_10g).toLocaleString("en-IN")})` : "",
+    q.SILVER ? `SILVER <strong class="inf mono">$${q.SILVER.price.toFixed(2)}</strong>` : "",
+    q.CRUDEOIL ? `WTI <strong class="mono">$${q.CRUDEOIL.price.toFixed(2)}</strong>` : "",
+    q.NATURALGAS ? `NG <strong class="mono">$${q.NATURALGAS.price.toFixed(2)}</strong>` : "",
+    q.COPPER ? `CU <strong class="mono">$${q.COPPER.price.toFixed(2)}</strong>` : "",
+    `GSR <strong class="mono">${pr.gsr}</strong>`,
+    `USD/INR <strong class="mono">${(q.USDINR?.price||pr.usdinr).toFixed(2)}</strong>`,
+  ].filter(Boolean).map(h=>`<div class="tk">${h}</div>`).join("");
+}
+renderTicker(D.quotes, PR);
+document.querySelector("#lotTbl tbody").innerHTML = D.lot_table.map(r=>`<tr><td><strong>${r[0]}</strong></td><td class="mono">${r[1]}</td><td class="mono gd">${r[2]}</td></tr>`).join("");
+
+function renderLuxAlgo(lx) {
+  if (!lx || !lx.edge_stats) return;
+  document.getElementById("lxLinks").innerHTML = (lx.symbols || []).map(x =>
+    `<a class="btn" style="font-size:10.5px;padding:4px 8px" href="${esc(x.vela_url)}" target="_blank" rel="noopener">Vela: ${esc(x.sym)} ↗</a>` +
+    (x.sym !== "DXY" ? `<a class="btn" style="font-size:10.5px;padding:4px 8px;border-color:rgba(234,179,8,.4);color:var(--gold)" href="${esc(x.mcx_url)}" target="_blank" rel="noopener">MCX ${esc(x.sym)} ↗</a>` : "")
+  ).join("");
+  document.querySelector("#lxTbl tbody").innerHTML = lx.edge_stats.map(e =>
+    `<tr><td><strong>${esc(e.title)}</strong></td><td class="mono">${e.n}</td><td class="mono">${e.win_pct}%</td><td class="mono muted">${esc(e.ci95)}</td><td class="mono">${esc(e.mean_pct)} (${esc(e.range)})</td><td class="muted">${esc(e.takeaway)}</td></tr>`
+  ).join("");
+  const alerts = lx.recent_vela_alerts || [];
+  document.getElementById("lxAlerts").innerHTML = alerts.length
+    ? `<strong class="up">Signed Vela Webhook Alerts (${alerts.length}):</strong> ` + alerts.slice(0,3).map(a=>`${esc(a.symbol||a.sym||"ALERT")} ${esc(a.side||a.action||"")}`).join(" · ")
+    : `<strong>Webhook Bridge:</strong> <code>vela_bridge.py</code> (${esc(lx.vela_bridge_url||"127.0.0.1:8820")}) — zero alerts received yet · <span class="wn">${esc(lx.vela_auth_status||"")}</span>`;
+}
+renderLuxAlgo(D.luxalgo);
+if (IS_LIVE) { fetch("/api/luxalgo").then(r=>r.json()).then(renderLuxAlgo).catch(()=>{}); }
+
+function renderPicks() {
+  document.getElementById("picks").innerHTML = ORDER.map(k => {
+    const s = ITEMS[k];
+    return `<div class="pcard ${k===active?"active":""}" onclick="sel('${k}')">
+      <div style="display:flex;justify-content:space-between;font-weight:800"><span>${k}</span><span class="pill ${k==="GOLD"?"p-gold":(s.verdict==="WAIT"?"p-warn":"p-mute")}" style="font-size:9.5px">${s.verdict}</span></div>
+      <div class="mono" style="font-size:14px;font-weight:700;margin:3px 0">${k==="DXY"?"":"$"}${s.close.toFixed(s.close<10?3:2)} <span class="${sgn(s.chg_pct)}" style="font-size:11px">${fmtP(s.chg_pct)}</span></div>
+      <div class="muted" style="font-size:10.5px">${s.inr_parity.split(" (")[0]}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderNews(sym, p, mode) {
+  document.getElementById("nHead").textContent = `Verified News · ${sym}`;
+  document.getElementById("nMode").textContent = mode;
+  document.getElementById("nMode").className = "pill " + (mode.includes("LIVE")?"p-bull":"p-info");
+  const arr = [...(p.items||[])].sort((a,b)=>(Date.parse(b.pub||"")||0)-(Date.parse(a.pub||"")||0));
+  const up = p.up_count||0, dn = p.down_count||0, nt = p.neutral_count||(arr.length-up-dn), tot = Math.max(1,arr.length);
+  document.getElementById("nTilt").innerHTML = `<strong class="${(p.overall_tilt||"").includes("BULL")?"up":((p.overall_tilt||"").includes("BEAR")?"dn":"wn")}">${esc(p.overall_tilt||"MIXED")}</strong>`;
+  document.getElementById("nCnt").textContent = `▲${up} · ▼${dn} · •${nt}`;
+  document.getElementById("tBar").innerHTML = `<div style="width:${up/tot*100}%;background:var(--bull)"></div><div style="width:${nt/tot*100}%;background:var(--dim)"></div><div style="width:${dn/tot*100}%;background:var(--bear)"></div>`;
+  const seg = arr.slice(0,6).map((it,i)=>`<a class="news-ticker-item" href="${esc(it.link)}" target="_blank" rel="noopener">${i===0?'<span class="pulse"></span><strong class="gd">LATEST</strong>':'•'} <span>${esc(it.title)}</span> <span class="muted">(${esc(it.source)})</span></a>`).join("");
+  document.getElementById("nTick").innerHTML = arr.length ? seg + seg : `<span class="news-ticker-item muted">No headlines yet</span>`;
+  document.getElementById("nList").innerHTML = arr.map((it,i)=>`<div class="ncard ${i===0?"latest":""}">${i===0?'<div class="gd" style="font-size:10px;font-weight:800;margin-bottom:3px"><span class="pulse"></span> MOST RECENT UPDATE</div>':''}<a class="ntitle" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.title)}</a><div class="nmeta"><span><strong>${esc(it.source)}</strong> · ${esc((it.pub||"").replace(/ GMT| \+0000/g,"").slice(0,22))}</span><span class="pill ${it.tilt==="UP"?"p-bull":(it.tilt==="DOWN"?"p-bear":"p-mute")}">${it.tilt}</span></div></div>`).join("");
+}
+
+async function loadNews(sym) {
+  renderNews(sym, D.news_seed[sym] || D.news_seed["GOLD"], "VERIFIED SEED");
+  if (!IS_LIVE) return;
+  try { const r = await fetch(`/api/news?sym=${sym}`); if (r.ok) { const d = await r.json(); if (d.items?.length) renderNews(sym, d, d.cache==="HIT"?"LIVE (CACHED)":"LIVE FRESH"); } } catch(_){}
+}
+
+function renderRight() {
+  const s = ITEMS[active];
+  document.getElementById("chTitle").textContent = s.name;
+  document.getElementById("chPx").innerHTML = `${active==="DXY"?"":"$"}${s.close.toFixed(s.close<10?3:2)} <span class="${sgn(s.chg_pct)}" style="font-size:12px">${fmtP(s.chg_pct)}</span>`;
+  document.getElementById("chBdg").innerHTML = `<span class="pill ${s.verdict==="ROLL DEC 28"?"p-gold":"p-warn"}">${s.verdict}</span>`;
+  document.getElementById("scBdg").textContent = `EV ${s.ev_r>=0?"+":""}${s.ev_r}R`;
+  document.getElementById("scCard").innerHTML = `<strong>${s.above9 && s.rising9 ? '<span class="up">9 EMA BULLISH</span>' : '<span class="wn">9 EMA NOT CONFIRMED</span>'}</strong> · Slope Δ3: <span class="mono ${sgn(s.ema9_slope)}">${s.ema9_slope>0?"+":""}${s.ema9_slope}</span><div style="margin-top:5px;font-size:11.5px">Win Prob (after deductions): <strong>${s.score_p}%</strong> · EV: <strong>${s.ev_r>=0?"+":""}${s.ev_r}R</strong></div>${s.deductions.map(d=>`<div class="wn" style="font-size:11px">${esc(d)}</div>`).join("")}<div class="muted" style="font-size:11px;margin-top:5px">${esc(s.tender)}</div>`;
+  document.getElementById("scKV").innerHTML = `<div><span>MCX INR Parity</span><strong class="gd">${esc(s.inr_parity)}</strong></div><div><span>Small Contract</span><strong>${esc(s.micro)}</strong></div><div><span>Entry / Stop</span><strong class="mono">${s.plan.entry} / ${s.plan.sl}</strong></div><div><span>T1 / T2</span><strong class="mono">${s.plan.t1} / ${s.plan.t2}</strong></div><div><span>S20 / R20</span><strong class="mono">${s.sup20} / ${s.res20}</strong></div><div><span>10d 80% Cone</span><strong class="mono">${s.cone_lo}–${s.cone_hi}</strong></div>`;
+  document.getElementById("parityBox").innerHTML = `<strong class="gd">CBIC 15% Landed Parity (Ex-GST)</strong><br/>Gold 10g: <strong>₹${PR.gold_10g.toLocaleString("en-IN")}</strong> · 1g: <strong>₹${PR.gold_1g.toLocaleString("en-IN")}</strong><br/>Silver 1kg: <strong>₹${PR.silver_1kg.toLocaleString("en-IN")}</strong> · 100g: <strong>₹${PR.silver_100g.toLocaleString("en-IN")}</strong><br/>GSR: <strong>${PR.gsr}</strong> · US 10Y: <strong>${PR.us10y.toFixed(2)}%</strong> · <span class="muted">${esc(s.driver)}</span>`;
+  calcSz();
+}
+
+function calcSz() {
+  const cap = Number(document.getElementById("szCap").value)||100000;
+  const pts = Math.max(1, Number(document.getElementById("szPts").value)||280);
+  const s = ITEMS[active];
+  document.getElementById("capTxt").textContent = "₹"+cap.toLocaleString("en-IN");
+  document.getElementById("slTxt").textContent = pts+" pts";
+  const budget = Math.min(1500, cap * 0.015), usable = Math.max(0, budget - 100);
+  const mult = s.mult || 0;
+  const lots = mult > 0 ? Math.min(5, Math.floor(usable / (pts * mult))) : 0;
+  document.getElementById("szOut").innerHTML = `<div><span>Allowed Lots</span><strong class="${lots>0?"up":"dn"}">${mult?lots:"N/A"}</strong></div><div><span>Max Risk Cap</span><strong class="inf">₹${Math.round(budget)}</strong></div><div><span>1-Lot SL Loss</span><strong>${mult?"₹"+(pts*mult):"—"}</strong></div><div><span>60/20/20</span><strong>T1 1.5R / T2 2.5R</strong></div>`;
+}
+document.getElementById("szCap").addEventListener("input", calcSz);
+document.getElementById("szPts").addEventListener("input", calcSz);
+
+function calcInd(bars) {
+  const c = bars.map(b=>b[4]), n = bars.length;
+  const bbU = Array(n).fill(null), bbL = Array(n).fill(null);
+  for (let i=19;i<n;i++){ const sl=c.slice(i-19,i+1), m=sl.reduce((a,b)=>a+b,0)/20, sd=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/20); bbU[i]=m+2*sd; bbL[i]=m-2*sd; }
+  const rsi = p => { const o=Array(n).fill(null); let g=0,l=0; for(let i=1;i<n;i++){ const d=c[i]-c[i-1],gn=Math.max(0,d),ls=Math.max(0,-d); if(i<=p){g+=gn;l+=ls;if(i===p){g/=p;l/=p;o[i]=l===0?100:100-100/(1+g/l);}}else{g=(g*(p-1)+gn)/p;l=(l*(p-1)+ls)/p;o[i]=l===0?100:100-100/(1+g/l);} } return o; };
+  const ema = (a,p) => { const k=2/(p+1),o=[]; let e=a[0]; for(const v of a){e=v*k+e*(1-k);o.push(e);} return o; };
+  const e12=ema(c,12), e26=ema(c,26), macd=e12.map((v,i)=>v-e26[i]), sig=ema(macd,9), hist=macd.map((v,i)=>v-sig[i]);
+  return { bbU, bbL, rsi14:rsi(14), rsi2:rsi(2), macd, sig, hist };
+}
+
+function draw() {
+  const s = ITEMS[active]; const fb = s.bars; const ind = calcInd(fb);
+  vc = Math.max(12, Math.min(fb.length, vc)); vs = Math.max(0, Math.min(fb.length-vc, vs));
+  const bars = fb.slice(vs, vs+vc), N = bars.length;
+  const cv = document.getElementById("chart"), dpr = window.devicePixelRatio||1, r = cv.getBoundingClientRect(); if (!r.width) return;
+  cv.width = r.width*dpr; cv.height = r.height*dpr; const ctx = cv.getContext("2d"); ctx.scale(dpr,dpr);
+  const W=r.width, H=r.height, pL=10, pR=105, pT=18, pB=24, plotH=(H-pT-pB)*0.72, subTop=pT+plotH+12, subH=H-pB-subTop;
+  const cw = (ov.cone && vs+N===fb.length) ? 46 : 0;
+  let lo=Infinity, hi=-Infinity, maxV=1;
+  bars.forEach((b,k)=>{ lo=Math.min(lo,b[3]); hi=Math.max(hi,b[2]); maxV=Math.max(maxV,b[5]||1); if(ov.bb&&ind.bbU[vs+k]!=null){hi=Math.max(hi,ind.bbU[vs+k]);lo=Math.min(lo,ind.bbL[vs+k]);} });
+  if (ov.plan) { lo=Math.min(lo,s.plan.sl); hi=Math.max(hi,s.plan.t1); }
+  if (ov.cone&&cw) { lo=Math.min(lo,s.cone_lo); hi=Math.max(hi,s.cone_hi); }
+  const pad=(hi-lo)*0.08||1; lo-=pad; hi+=pad; const xMax=W-pR-cw;
+  const xL=i=>pL+(i+0.5)*((xMax-pL)/N), xG=g=>xL(g-vs), yO=v=>pT+(1-(v-lo)/(hi-lo))*plotH, pY=y=>hi-((y-pT)/plotH)*(hi-lo);
+  const bw=Math.max(2,((xMax-pL)/N)*0.64), dec=s.close<10?3:(s.close<100?2:1), cs=active==="DXY"?"":"$";
+  geo = { fb, bars, N, pL, pR, pT, plotH, subTop, subH, xMax, W, H, xL, xG, yO, pY, dec, cs };
+  ctx.strokeStyle="rgba(31,42,58,.75)"; ctx.font="10px ui-monospace,monospace"; ctx.fillStyle="#8c9cb2";
+  for(let g=0;g<=5;g++){ const v=lo+(hi-lo)*g/5,y=yO(v); ctx.beginPath();ctx.moveTo(pL,y);ctx.lineTo(W-pR,y);ctx.stroke();ctx.fillText(cs+v.toFixed(dec),W-pR+5,y+3); }
+  if (ov.cone&&cw) { ctx.fillStyle="rgba(234,179,8,.10)"; ctx.beginPath(); ctx.moveTo(xL(N-1),yO(bars[N-1][4])); ctx.lineTo(W-pR-4,yO(s.cone_hi)); ctx.lineTo(W-pR-4,yO(s.cone_lo)); ctx.closePath(); ctx.fill(); }
+  if (ov.sr) { ctx.setLineDash([4,4]); ctx.strokeStyle="rgba(34,197,94,.45)"; ctx.beginPath();ctx.moveTo(pL,yO(s.sup20));ctx.lineTo(xMax,yO(s.sup20));ctx.stroke(); ctx.strokeStyle="rgba(239,68,68,.45)"; ctx.beginPath();ctx.moveTo(pL,yO(s.res20));ctx.lineTo(xMax,yO(s.res20));ctx.stroke(); ctx.setLineDash([]); }
+  if (ov.plan) { [[s.plan.t2,"#a78bfa","T2"],[s.plan.t1,"#38bdf8","T1"],[s.plan.entry,"#eab308","E"],[s.plan.sl,"#ef4444","SL"]].forEach(([v,col,l])=>{ const y=yO(v); if(y<pT||y>pT+plotH)return; ctx.strokeStyle=col;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(pL,y);ctx.lineTo(W-pR,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;ctx.fillText(l+" "+v.toFixed(dec),W-pR+48,y+3); }); }
+  if (ct==="line"||ct==="area") { ctx.beginPath(); bars.forEach((b,i)=>i?ctx.lineTo(xL(i),yO(b[4])):ctx.moveTo(xL(i),yO(b[4]))); ctx.strokeStyle="#eab308"; ctx.lineWidth=2; ctx.stroke(); if(ct==="area"){ctx.lineTo(xL(N-1),pT+plotH);ctx.lineTo(xL(0),pT+plotH);ctx.closePath();ctx.fillStyle="rgba(234,179,8,.16)";ctx.fill();} }
+  else bars.forEach((b,i)=>{ const[,o,h,l,c]=b,x=xL(i),bl=c>=o,col=bl?"#22c55e":"#ef4444"; ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,yO(h));ctx.lineTo(x,yO(l));ctx.stroke(); const yt=Math.min(yO(o),yO(c)),bh=Math.max(1.5,Math.abs(yO(c)-yO(o))); if(ct==="hollow"&&bl){ctx.fillStyle="#090e15";ctx.fillRect(x-bw/2,yt,bw,bh);ctx.strokeRect(x-bw/2,yt,bw,bh);}else{ctx.fillStyle=col;ctx.fillRect(x-bw/2,yt,bw,bh);} });
+  if (ov.bb) ["bbU","bbL"].forEach(k=>{ctx.strokeStyle="rgba(167,139,250,.55)";ctx.lineWidth=1;ctx.beginPath();let st=false;for(let i=0;i<N;i++){const v=ind[k][vs+i];if(v==null)continue;st?ctx.lineTo(xL(i),yO(v)):(ctx.moveTo(xL(i),yO(v)),st=true);}ctx.stroke();});
+  [[ov.ema9,6,"#38bdf8"],[ov.ema20,7,"#f59e0b"],[ov.sma50,8,"#c084fc"]].forEach(([on,idx,col])=>{ if(!on)return; ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.beginPath();let st=false;bars.forEach((b,i)=>{if(b[idx]==null)return;st?ctx.lineTo(xL(i),yO(b[idx])):(ctx.moveTo(xL(i),yO(b[idx])),st=true);});ctx.stroke(); });
+  if (window.__VELA_UI__ && window.__VELA_UI__.renderOverlays) { window.__VELA_UI__.renderOverlays(ctx, { fb, bars, vs, N, pL, pR, pT, plotH, xMax, W, H, xL, xG, yO, dec, cs }); }
+  const ad = pPt&&mp ? [...draws,{type:tool,a:pPt,b:{i:Math.round(mp.gi),p:mp.p}}] : draws;
+  ad.forEach(d=>{ if(d.type==="hline"){const y=yO(d.p);ctx.strokeStyle="#eab308";ctx.beginPath();ctx.moveTo(pL,y);ctx.lineTo(W-pR,y);ctx.stroke();} else if(d.type==="trend"&&d.a&&d.b){ctx.strokeStyle="#38bdf8";ctx.beginPath();ctx.moveTo(xG(d.a.i),yO(d.a.p));ctx.lineTo(xG(d.b.i),yO(d.b.p));ctx.stroke();} else if(d.type==="fib"&&d.a&&d.b){[0,.236,.382,.5,.618,.786,1].forEach(lv=>{const pv=d.b.p-(d.b.p-d.a.p)*lv,y=yO(pv);ctx.strokeStyle=lv===.618?"#eab308":"rgba(140,156,178,.5)";ctx.beginPath();ctx.moveTo(pL,y);ctx.lineTo(xMax,y);ctx.stroke();ctx.fillStyle=ctx.strokeStyle;ctx.fillText((lv*100).toFixed(1)+"% "+cs+pv.toFixed(dec),pL+4,y-2);});} else if(d.type==="ruler"&&d.a&&d.b){const x0=xG(d.a.i),y0=yO(d.a.p),x1=xG(d.b.i),y1=yO(d.b.p);ctx.fillStyle="rgba(56,189,248,.14)";ctx.fillRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));ctx.fillStyle="#22c55e";ctx.fillText(`${(d.b.p-d.a.p).toFixed(dec)} (${((d.b.p/d.a.p-1)*100).toFixed(2)}%)`,Math.min(x0,x1)+4,Math.min(y0,y1)+13);} });
+  if (sub==="vol") bars.forEach((b,i)=>{const vh=((b[5]||0)/maxV)*subH;ctx.fillStyle=b[4]>=b[1]?"rgba(34,197,94,.38)":"rgba(239,68,68,.38)";ctx.fillRect(xL(i)-bw/2,subTop+subH-vh,bw,vh);});
+  else if (sub==="rsi14"||sub==="rsi2") { const a=ind[sub],yR=v=>subTop+(1-v/100)*subH; ctx.strokeStyle="#38bdf8";ctx.beginPath();let st=false;bars.forEach((_,i)=>{const v=a[vs+i];if(v==null)return;st?ctx.lineTo(xL(i),yR(v)):(ctx.moveTo(xL(i),yR(v)),st=true);});ctx.stroke(); }
+  else { const sm=ind.macd.slice(vs,vs+N),sh=ind.hist.slice(vs,vs+N),mm=Math.max(1e-4,...sm.map(Math.abs),...sh.map(Math.abs)),yM=v=>subTop+subH/2-(v/mm)*subH*0.44; sh.forEach((v,i)=>{ctx.fillStyle=v>=0?"rgba(34,197,94,.45)":"rgba(239,68,68,.45)";ctx.fillRect(xL(i)-bw/2,Math.min(yM(v),yM(0)),bw,Math.abs(yM(v)-yM(0)));}); }
+  [0,Math.floor(N/3),Math.floor(2*N/3),N-1].forEach(i=>ctx.fillText(bars[i][0].slice(5),xL(i)-14,H-6));
+  if (mp&&mp.x>=pL&&mp.x<=xMax&&mp.y>=pT&&mp.y<=H-pB) {
+    const cx=xL(mp.li), cy=(window.__VELA_UI__&&window.__VELA_UI__.isMagnetOn())?yO(mp.p):mp.y; ctx.setLineDash([4,4]); ctx.strokeStyle="rgba(234,179,8,.65)";
+    ctx.beginPath();ctx.moveTo(cx,pT);ctx.lineTo(cx,H-pB);ctx.stroke();
+    if (mp.y<=pT+plotH){ctx.beginPath();ctx.moveTo(pL,cy);ctx.lineTo(W-pR,cy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=window.__VELA_UI__&&window.__VELA_UI__.isMagnetOn()?"#38bdf8":"#eab308";ctx.fillRect(W-pR+2,cy-9,74,18);ctx.fillStyle="#080c12";ctx.font="bold 10px ui-monospace,monospace";ctx.fillText(cs+mp.p.toFixed(dec),W-pR+6,cy+3);}
+    ctx.setLineDash([]); ctx.fillStyle="#38bdf8";ctx.fillRect(Math.max(pL,cx-34),H-pB+1,68,16);ctx.fillStyle="#080c12";ctx.fillText((bars[mp.li]?.[0]||"").slice(2),Math.max(pL+4,cx-28),H-pB+12);
+  }
+}
+
+const cvEl = document.getElementById("chart");
+const getM = e => { if(!geo)return null; const r=cvEl.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,li=Math.max(0,Math.min(geo.N-1,Math.floor(((x-geo.pL)/(geo.xMax-geo.pL))*geo.N))),rawP=geo.pY(y),p=window.__VELA_UI__?window.__VELA_UI__.snapOHLC(geo.bars[li],rawP):rawP; return {x,y,li,gi:vs+li,p}; };
+cvEl.addEventListener("mousemove", e => { const m=getM(e); if(!m)return; if(drag&&tool==="cross"){vs=Math.max(0,Math.min(geo.fb.length-vc,vs0-Math.round(((e.clientX-dx0)/(geo.xMax-geo.pL))*geo.N)));} mp=m; const b=geo.bars[m.li]; document.getElementById("hud").innerHTML=`<strong>${b[0]}</strong> · O ${geo.cs}${b[1]} · H ${geo.cs}${b[2]} · L ${geo.cs}${b[3]} · C <strong>${geo.cs}${b[4]}</strong> · Cursor <strong class="gd">${geo.cs}${m.p.toFixed(geo.dec)}</strong>${window.__VELA_UI__&&window.__VELA_UI__.isMagnetOn()?' <span class="inf">[MAG]</span>':""}`; draw(); });
+cvEl.addEventListener("mousedown", e => { const m=getM(e); if(!m)return; if(tool==="cross"){drag=true;dx0=e.clientX;vs0=vs;return;} if(window.__VELA_UI__&&window.__VELA_UI__.isLocked())return; if(tool==="hline"){draws.push({type:"hline",p:m.p});svD(active,draws);draw();return;} if(!pPt)pPt={i:m.gi,p:m.p};else{draws.push({type:tool,a:pPt,b:{i:m.gi,p:m.p}});svD(active,draws);pPt=null;}draw(); });
+window.addEventListener("mouseup",()=>{drag=false;});
+cvEl.addEventListener("mouseleave",()=>{mp=null;draw();});
+cvEl.addEventListener("wheel",e=>{if(!geo)return;e.preventDefault();const oc=vc;vc=Math.max(12,Math.min(geo.fb.length,vc+(e.deltaY>0?6:-6)));vs=Math.max(0,Math.min(geo.fb.length-vc,vs+(oc-vc)));draw();},{passive:false});
+function setActiveTool(t){ tool=t; pPt=null; document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("tool-on",x.dataset.tool===t)); if(window.__VELA_UI__) window.__VELA_UI__.syncTool(t); draw(); }
+document.querySelectorAll("#ovRow .tog").forEach(b=>b.addEventListener("click",()=>{ov[b.dataset.ov]=!ov[b.dataset.ov];b.classList.toggle("on",ov[b.dataset.ov]);draw();}));
+document.querySelectorAll("[data-ct]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-ct]").forEach(x=>x.classList.remove("on"));b.classList.add("on");ct=b.dataset.ct;draw();}));
+document.querySelectorAll("[data-sub]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-sub]").forEach(x=>x.classList.remove("on"));b.classList.add("on");sub=b.dataset.sub;draw();}));
+document.querySelectorAll("[data-tool]").forEach(b=>b.addEventListener("click",()=>setActiveTool(b.dataset.tool)));
+document.getElementById("clrBtn").addEventListener("click",()=>{if(window.__VELA_UI__&&window.__VELA_UI__.isLocked())return;draws=[];svD(active,draws);pPt=null;draw();});
+document.getElementById("rstBtn").addEventListener("click",()=>{vc=65;vs=Math.max(0,ITEMS[active].bars.length-vc);pPt=null;draw();});
+window.addEventListener("resize",draw);
+
+window.__VELA_HOST__ = {
+  getSymbolData: () => {
+    const s = ITEMS[active];
+    return {
+      sym: active, name: s.name, isCommodity: active !== "DXY",
+      currency: active === "DXY" ? "" : "$", close: s.close, chg: s.chg_pct,
+      sup20: s.sup20, res20: s.res20, coneLo: s.cone_lo, coneHi: s.cone_hi,
+      verdict: s.verdict, extraNote: s.inr_parity + " · " + s.driver, bars: s.bars,
+    };
+  },
+  getTool: () => tool,
+  setTool: setActiveTool,
+  getOverlay: () => ({ ...ov }),
+  toggleOverlay: k => { if (!(k in ov)) return; ov[k] = !ov[k]; const btn = document.querySelector(`#ovRow [data-ov="${k}"]`); if (btn && btn.classList) btn.classList.toggle("on", ov[k]); draw(); },
+  redraw: draw,
+  clearDrawings: () => { draws=[]; svD(active,draws); pPt=null; draw(); },
+  resetView: () => { vc=65; vs=Math.max(0,ITEMS[active].bars.length-vc); pPt=null; draw(); },
+  onMagnetChange: () => draw(),
+  onLockChange: () => draw(),
+};
+document.getElementById("hdrQuantBtn").addEventListener("click",()=>window.__VELA_UI__&&window.__VELA_UI__.openMode("chart"));
+
+function connect(sym) {
+  if (!IS_LIVE) return;
+  if (sse) sse.close();
+  sse = new EventSource(`/api/stream?sym=${sym}`);
+  sse.onmessage = ev => { try { const b=JSON.parse(ev.data); document.getElementById("clkTxt").textContent=b.clock.ist; const sb=document.getElementById("sseBadge"); sb.textContent=b.clock.gate; sb.className="pill "+(b.clock.mcx_open?"p-bull":"p-info"); renderTicker(b.quotes,b.parity); } catch(_){} };
+}
+function sel(sym) { active=sym; draws=ldD(sym); vc=65; vs=Math.max(0,ITEMS[sym].bars.length-vc); renderPicks(); renderRight(); loadNews(sym); connect(sym); if(window.__VELA_UI__) window.__VELA_UI__.refresh(); requestAnimationFrame(draw); }
+sel("GOLD");
+</script>
+
+<nav class="v-rail" id="vRail" aria-label="Chart drawing and Quant tools">
+  <button class="vr-quant-btn" id="vrQuantBtn" title="Toggle Quant Studio (7 Live Modes)">
+    <span style="font-size:14px;line-height:1">✦</span>
+    <span>Quant</span>
+  </button>
+  <div class="vr-sep"></div>
+  <button class="vr-btn active" data-rail-tool="cross" title="Crosshair / Pan">
+    <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L10.5 20z"/></svg>
+  </button>
+  <button class="vr-btn" data-rail-tool="trend" title="Trendline">
+    <svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/></svg>
+  </button>
+  <button class="vr-btn" data-rail-tool="fib" title="Fibonacci Retracement">
+    <svg viewBox="0 0 24 24"><line x1="3" y1="5" x2="21" y2="5"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="3" y1="20" x2="21" y2="20"/></svg>
+  </button>
+  <button class="vr-btn" data-rail-tool="hline" title="Horizontal Price Level">
+    <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2"/></svg>
+  </button>
+  <button class="vr-btn" data-rail-tool="ruler" title="Measure / Ruler (% & bars)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="1" transform="rotate(-45 12 12)"/></svg>
+  </button>
+  <div class="vr-sep"></div>
+  <button class="vr-btn" id="vrClearBtn" title="Erase all drawings for this symbol">
+    <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.6-.6-.6-1.4 0-2l9.5-9.5c.6-.6 1.4-.6 2 0l5.5 5.5c.6.6.6 1.4 0 2L12 20"/><path d="M8.5 11.5l5 5"/></svg>
+  </button>
+  <button class="vr-btn" id="vrMagnetBtn" title="Magnet Mode: snap cursor & drawings to candle OHLC">
+    <svg viewBox="0 0 24 24"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><line x1="6" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="18" y2="8"/><path d="M10 4v7a2 2 0 0 0 4 0V4"/></svg>
+  </button>
+  <button class="vr-btn" id="vrLockBtn" title="Lock drawings (prevent accidental edits/clear)">
+    <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  </button>
+  <button class="vr-btn" id="vrResetBtn" title="Reset chart zoom & pan">
+    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+  </button>
+</nav>
+
+<aside class="q-drawer" id="qDrawer" aria-label="Quant Studio">
+  <div class="q-head">
+    <div class="q-title">
+      <span style="color:#eab308">✦</span>
+      <span>Quant</span>
+      <span class="pill p-info mono" id="qSymBadge" style="font-size:10px">—</span>
+    </div>
+    <button class="q-close" id="qCloseBtn" title="Close Quant Studio">×</button>
+  </div>
+
+  <div class="q-mode-bar">
+    <button class="q-mode-trigger" id="qModeBtn" aria-expanded="false">
+      <span class="q-mode-left" id="qModeLabel">My chart</span>
+      <span style="color:#64748b">▾</span>
+    </button>
+    <div class="q-menu" id="qMenu" role="menu"></div>
+  </div>
+
+  <div class="q-body" id="qBody"></div>
+
+  <div class="q-foot">
+    <button class="q-try-pill" id="qTryLoopBtn">
+      <span>⇄ Try <strong>Backtest agent loop</strong></span>
+      <span style="color:#64748b">→</span>
+    </button>
+    <div class="q-note">
+      Indicators, strategies, brainstorming &amp; loops run <strong>live on chart</strong> (0 credits).<br/>
+      Cloud Pine v6 loops unlock after <strong>LuxAlgo OAuth</strong> sign-in.
+    </div>
+  </div>
+</aside>
+
+<script>
+
+/* ===== Vela Quant Studio — LIVE On-Chart Indicator, Strategy, Brainstorm & Loop Engine ===== */
+(function () {
+  const MODES = [
+    { id: "chart",      label: "My chart",             icon: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg>` },
+    { id: "indicator",  label: "Indicator",            icon: `<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7"/></svg>` },
+    { id: "strategy",   label: "Strategy",             icon: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/></svg>` },
+    { id: "loop",       label: "Backtest agent loop",  icon: `<svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>` },
+    { id: "fix",        label: "Fix my code",          icon: `<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/></svg>` },
+    { id: "screenshot", label: "From a screenshot",    icon: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>` },
+    { id: "brainstorm", label: "Brainstorm",           icon: `<svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>` },
+  ];
+
+  const EXTRA_INDS = [
+    { key: "supertrend", label: "Supertrend (10,3)", color: "#22c55e" },
+    { key: "donchian",   label: "Donchian (20)",     color: "#f97316" },
+    { key: "keltner",    label: "Keltner (20,1.5)",  color: "#ec4899" },
+    { key: "vwap",       label: "Rolling VWAP",      color: "#eab308" },
+  ];
+
+  const RULES = [
+    { id: "rsi2_10",    label: "RSI(2)<10 Dip",       desc: "V2 mean-reversion dip: enter next open when RSI(2)<10; exit RSI(2)>70 or max hold / hard SL." },
+    { id: "rsi2_15",    label: "RSI(2)<15 Dip",       desc: "Slightly looser RSI(2)<15 pullback; exit RSI(2)>70 or max hold / hard SL." },
+    { id: "rsi2_25",    label: "RSI(2)<25 Dip",       desc: "Higher-frequency RSI(2)<25 dip; more signals, watch OOS expectancy after costs." },
+    { id: "ema9_pb",    label: "9 EMA Pullback",      desc: "Slope Δ3>0 and EMA9>EMA20; touch EMA9 and close ≥EMA9; target 1.5R or hard SL." },
+    { id: "bo10",       label: "10d Breakout",        desc: "Close above prior 10-bar high; target 1.8R or hard SL / max hold." },
+    { id: "bb_reclaim", label: "BB(20,1.8) Reclaim",  desc: "Wick below lower Bollinger band then bullish close; exit RSI(2)>70 or hard SL." },
+    { id: "st_flip",    label: "Supertrend Flip",     desc: "Fresh Supertrend(10,3) bearish→bullish flip; exit on flip down, max hold, or hard SL." },
+  ];
+
+  let qOpen = false;
+  let qMode = "chart";
+  let magnetOn = false;
+  let lockOn = false;
+  let autoApplyBest = true;
+
+  // Draft strategy editor state
+  let draftRule = "rsi2_10";
+  let draftSl = 3.0;
+  let draftHold = 10;
+
+  // Applied live-on-chart state (persisted per symbol!)
+  let activeExtras = { supertrend: false, donchian: false, keltner: false, vwap: false };
+  let appliedStrat = null; // { ruleId, label, slMult, maxHold, stats, trades, costPct, sym }
+
+  let lastPlan = null;
+  let lastLoopRes = null;
+  let shotDataUrl = "";
+  let shotMeta = "";
+  let fixerCode = "";
+  let fixerRes = null;
+  let brainPrompt = "";
+  let brainMsg = "";
+  let loadedSym = "";
+
+  const escQ = s => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const copyTxt = (txt, btn) => {
+    const done = () => { if (!btn) return; const o = btn.textContent; btn.textContent = "Copied ✓"; setTimeout(() => { btn.textContent = o; }, 1400); };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done)); return; } } catch (_) {}
+    fallbackCopy(txt, done);
+  };
+  const fallbackCopy = (txt, cb) => {
+    try { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); } catch (_) {}
+    if (cb) cb();
+  };
+
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (_) { return null; } };
+  const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+
+  function getHost() { return window.__VELA_HOST__ || null; }
+  function getHostData() { const h = getHost(); return (h && h.getSymbolData) ? h.getSymbolData() : null; }
+  function redrawHost() { const h = getHost(); if (h && h.redraw) h.redraw(); }
+
+  function loadPersistedForSym(d) {
+    if (!d || !d.sym || d.sym === loadedSym) return;
+    loadedSym = d.sym;
+    const indS = lsGet("q_ind_" + d.sym);
+    activeExtras = {
+      supertrend: !!(indS && indS.supertrend),
+      donchian: !!(indS && indS.donchian),
+      keltner: !!(indS && indS.keltner),
+      vwap: !!(indS && indS.vwap),
+    };
+    const stS = lsGet("q_strat_" + d.sym);
+    if (stS && stS.ruleId) {
+      appliedStrat = executeStrategy(d, stS.ruleId, stS.slMult || 3.0, stS.maxHold || 10);
+      draftRule = stS.ruleId; draftSl = stS.slMult || 3.0; draftHold = stS.maxHold || 10;
+    } else {
+      appliedStrat = null;
+    }
+  }
+
+  /* ===== Technical Indicator Engines (Strict Causal) ===== */
+  function calcRsi(closes, p) {
+    const out = Array(closes.length).fill(null);
+    let g = 0, l = 0;
+    for (let i = 1; i < closes.length; i++) {
+      const d = closes[i] - closes[i - 1], gn = Math.max(0, d), ls = Math.max(0, -d);
+      if (i <= p) { g += gn; l += ls; if (i === p) { g /= p; l /= p; out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } }
+      else { g = (g * (p - 1) + gn) / p; l = (l * (p - 1) + ls) / p; out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+    }
+    return out;
+  }
+
+  function calcAtr(bars, p) {
+    const out = Array(bars.length).fill(null);
+    let sum = 0;
+    for (let i = 0; i < bars.length; i++) {
+      const pc = i > 0 ? bars[i - 1][4] : bars[i][1];
+      const tr = Math.max(bars[i][2] - bars[i][3], Math.abs(bars[i][2] - pc), Math.abs(bars[i][3] - pc));
+      if (i < p) { sum += tr; if (i === p - 1) out[i] = sum / p; }
+      else { out[i] = (out[i - 1] * (p - 1) + tr) / p; }
+    }
+    return out;
+  }
+
+  function calcSupertrend(bars, period, mult) {
+    const n = bars.length, atr = calcAtr(bars, period || 10);
+    const st = Array(n).fill(null), dir = Array(n).fill(0);
+    let prevUp = 0, prevDn = 0, prevDir = 1;
+    for (let i = 0; i < n; i++) {
+      if (atr[i] == null) continue;
+      const hl2 = (bars[i][2] + bars[i][3]) / 2;
+      let up = hl2 - mult * atr[i];
+      let dn = hl2 + mult * atr[i];
+      const pc = i > 0 ? bars[i - 1][4] : bars[i][4];
+      if (prevUp && pc > prevUp) up = Math.max(up, prevUp);
+      if (prevDn && pc < prevDn) dn = Math.min(dn, prevDn);
+      let d = prevDir;
+      if (bars[i][4] > (prevDn || dn)) d = 1;
+      else if (bars[i][4] < (prevUp || up)) d = -1;
+      st[i] = d === 1 ? up : dn;
+      dir[i] = d;
+      prevUp = up; prevDn = dn; prevDir = d;
+    }
+    return { st, dir };
+  }
+
+  function calcDonchian(bars, p) {
+    const hi = Array(bars.length).fill(null), lo = Array(bars.length).fill(null);
+    for (let i = p; i < bars.length; i++) {
+      let mx = -Infinity, mn = Infinity;
+      for (let k = i - p; k < i; k++) { mx = Math.max(mx, bars[k][2]); mn = Math.min(mn, bars[k][3]); }
+      hi[i] = mx; lo[i] = mn;
+    }
+    return { hi, lo };
+  }
+
+  function calcKeltner(bars, mult) {
+    const atr = calcAtr(bars, 14);
+    const up = Array(bars.length).fill(null), lo = Array(bars.length).fill(null);
+    for (let i = 0; i < bars.length; i++) {
+      const mid = bars[i][7] != null ? bars[i][7] : bars[i][4];
+      if (atr[i] == null) continue;
+      up[i] = mid + mult * atr[i]; lo[i] = mid - mult * atr[i];
+    }
+    return { up, lo };
+  }
+
+  function calcVwap(bars, vs) {
+    const out = Array(bars.length).fill(null);
+    let pv = 0, vv = 0;
+    for (let i = Math.max(0, vs); i < bars.length; i++) {
+      const tp = (bars[i][2] + bars[i][3] + bars[i][4]) / 3;
+      const vol = Math.max(1, bars[i][5] || 1);
+      pv += tp * vol; vv += vol;
+      out[i] = pv / vv;
+    }
+    return out;
+  }
+
+  /* ===== Strict Causal Strategy Backtester (returns trade list + equity curve!) ===== */
+  function evalTradesFull(bars, closes, rsi2, atr14, stObj, startI, endI, rule, slMult, maxHold, costPct) {
+    const trades = [];
+    let i = Math.max(12, startI);
+    const limit = Math.min(bars.length - 1, endI);
+    while (i < limit) {
+      const b = bars[i], c = closes[i], e9 = b[6], e9p = bars[i - 3][6], e20 = b[7], a = atr14[i] || (b[2] - b[3]);
+      if (!a || a <= 0) { i++; continue; }
+      let sig = false;
+      if (rule === "rsi2_10") sig = rsi2[i] != null && rsi2[i] < 10;
+      else if (rule === "rsi2_15") sig = rsi2[i] != null && rsi2[i] < 15;
+      else if (rule === "rsi2_25") sig = rsi2[i] != null && rsi2[i] < 25;
+      else if (rule === "ema9_pb") sig = e9 != null && e9p != null && e20 != null && e9 > e9p && e9 > e20 && b[3] <= e9 * 1.006 && c >= e9;
+      else if (rule === "bo10") {
+        let hi10 = -Infinity;
+        for (let k = Math.max(0, i - 10); k < i; k++) hi10 = Math.max(hi10, bars[k][2]);
+        sig = c > hi10;
+      } else if (rule === "bb_reclaim") {
+        const sl = closes.slice(Math.max(0, i - 19), i + 1);
+        const m = sl.reduce((x, y) => x + y, 0) / sl.length;
+        const sd = Math.sqrt(sl.reduce((x, y) => x + (y - m) * (y - m), 0) / sl.length);
+        sig = b[3] <= m - 1.8 * sd && c > b[1];
+      } else if (rule === "st_flip") {
+        sig = stObj.dir[i] === 1 && stObj.dir[i - 1] === -1;
+      }
+      if (!sig) { i++; continue; }
+      const entryI = i + 1;
+      if (entryI >= bars.length) break;
+      const entryPx = bars[entryI][1];
+      const slPx = entryPx - slMult * a;
+      let exitI = Math.min(bars.length - 1, entryI + Math.max(2, maxHold));
+      let exitPx = bars[exitI][4], reason = "TIME";
+      for (let j = entryI; j <= exitI; j++) {
+        if (bars[j][3] <= slPx) { exitI = j; exitPx = Math.min(bars[j][1], slPx); reason = "SL"; break; }
+        const r2j = rsi2[j];
+        if ((rule.startsWith("rsi2") || rule === "bb_reclaim") && r2j != null && r2j > 70 && j > entryI) { exitI = j; exitPx = bars[j][4]; reason = "RSI2>70"; break; }
+        if (rule === "ema9_pb" && bars[j][4] >= entryPx + 1.5 * (entryPx - slPx)) { exitI = j; exitPx = entryPx + 1.5 * (entryPx - slPx); reason = "T1_1.5R"; break; }
+        if (rule === "bo10" && bars[j][4] >= entryPx + 1.8 * (entryPx - slPx)) { exitI = j; exitPx = entryPx + 1.8 * (entryPx - slPx); reason = "T1_1.8R"; break; }
+        if (rule === "st_flip" && stObj.dir[j] === -1 && j > entryI) { exitI = j; exitPx = bars[j][4]; reason = "ST_DN"; break; }
+      }
+      const retPct = +(((exitPx / entryPx) - 1) * 100 - costPct).toFixed(2);
+      trades.push({ entryI, entryDate: bars[entryI][0], entryPx, slPx, exitI, exitDate: bars[exitI][0], exitPx, retPct, reason });
+      i = exitI + 1;
+    }
+    const n = trades.length;
+    const eqCurve = [0];
+    let eq = 0, peak = 0, dd = 0;
+    trades.forEach(t => { eq += t.retPct; peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq); eqCurve.push(+eq.toFixed(2)); });
+    if (!n) return { n: 0, win: 0, avg: 0, net: 0, pf: 0, dd: 0, trades, eqCurve };
+    const wins = trades.filter(t => t.retPct > 0);
+    const losses = trades.filter(t => t.retPct <= 0);
+    const gp = wins.reduce((x, y) => x + y.retPct, 0);
+    const gl = Math.abs(losses.reduce((x, y) => x + y.retPct, 0));
+    return {
+      n,
+      win: +(wins.length / n * 100).toFixed(1),
+      avg: +(eq / n).toFixed(2),
+      net: +eq.toFixed(2),
+      pf: gl > 0 ? +(gp / gl).toFixed(2) : (gp > 0 ? 9.99 : 0),
+      dd: +dd.toFixed(2),
+      trades, eqCurve,
+    };
+  }
+
+  function executeStrategy(d, ruleId, slMult, maxHold) {
+    const bars = d.bars || [];
+    const closes = bars.map(b => b[4]);
+    const rsi2 = calcRsi(closes, 2);
+    const atr14 = calcAtr(bars, 14);
+    const stObj = calcSupertrend(bars, 10, 3.0);
+    const costPct = d.isCommodity ? 0.10 : 0.20;
+    const rule = RULES.find(r => r.id === ruleId) || RULES[0];
+    const stats = evalTradesFull(bars, closes, rsi2, atr14, stObj, 12, bars.length - 1, rule.id, slMult, maxHold, costPct);
+    return { sym: d.sym, ruleId: rule.id, label: `${rule.label} · ${slMult}ATR`, slMult, maxHold, costPct, stats, trades: stats.trades };
+  }
+
+  function applyStrategyToChart(d, ruleId, slMult, maxHold, persist) {
+    appliedStrat = executeStrategy(d, ruleId, slMult, maxHold);
+    draftRule = ruleId; draftSl = slMult; draftHold = maxHold;
+    if (persist !== false) lsSet("q_strat_" + d.sym, { ruleId, slMult, maxHold });
+    redrawHost();
+    return appliedStrat;
+  }
+
+  function clearStrategyFromChart(d) {
+    appliedStrat = null;
+    if (d && d.sym) lsSet("q_strat_" + d.sym, null);
+    redrawHost();
+  }
+
+  function equitySvg(eqCurve) {
+    if (!eqCurve || eqCurve.length < 2) return `<div style="font-size:10px;color:#64748b;text-align:center;padding:8px">No closed trades in window</div>`;
+    const W = 360, H = 64, P = 6;
+    const mn = Math.min(0, ...eqCurve), mx = Math.max(0.5, ...eqCurve);
+    const rng = Math.max(0.5, mx - mn);
+    const xOf = i => P + (i / (eqCurve.length - 1)) * (W - 2 * P);
+    const yOf = v => P + (1 - (v - mn) / rng) * (H - 2 * P);
+    const pts = eqCurve.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+    const col = eqCurve[eqCurve.length - 1] >= 0 ? "#22c55e" : "#ef4444";
+    const y0 = yOf(0).toFixed(1);
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:64px;display:block">
+      <line x1="${P}" y1="${y0}" x2="${W - P}" y2="${y0}" stroke="#334155" stroke-dasharray="3,3" stroke-width="1"/>
+      <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>
+      <text x="${W - P}" y="12" fill="${col}" font-size="10" font-family="ui-monospace,monospace" text-anchor="end">${eqCurve[eqCurve.length - 1] >= 0 ? "+" : ""}${eqCurve[eqCurve.length - 1]}%</text>
+    </svg>`;
+  }
+
+  /* ===== Pine Script v6 Generators (Synced to Live Applied Overlays & Strategy!) ===== */
+  function pineIndicator(d, hostOv) {
+    const sym = d.sym || "SYMBOL";
+    const lines = [
+      `//@version=6`,
+      `indicator("Desk OS · ${sym} Live Suite", overlay=true, max_labels_count=60)`,
+      `ema9  = ta.ema(close, 9)`,
+      `ema20 = ta.ema(close, 20)`,
+      `sma50 = ta.sma(close, 50)`,
+      `plot(ema9,  "EMA9",  color=${hostOv.ema9 ? "#38bdf8" : "na"}, linewidth=2)`,
+      `plot(ema20, "EMA20", color=${hostOv.ema20 ? "#f59e0b" : "na"}, linewidth=1)`,
+      `plot(sma50, "SMA50", color=${hostOv.sma50 ? "#c084fc" : "na"}, linewidth=2)`,
+    ];
+    if (hostOv.bb) lines.push(`[_, bbU, bbL] = ta.bb(close, 20, 2.0)\nplot(bbU, "BB Up", color=color.new(#a78bfa,40))\nplot(bbL, "BB Lo", color=color.new(#a78bfa,40))`);
+    if (activeExtras.supertrend) lines.push(`[stVal, stDir] = ta.supertrend(3.0, 10)\nplot(stVal, "Supertrend(10,3)", color=stDir<0 ? color.green : color.red, linewidth=2)`);
+    if (activeExtras.donchian) lines.push(`plot(ta.highest(high[1],20), "Donchian Hi", color=color.orange)\nplot(ta.lowest(low[1],20), "Donchian Lo", color=color.orange)`);
+    if (activeExtras.keltner) lines.push(`[_, kcU, kcL] = ta.kc(close, 20, 1.5)\nplot(kcU, "KC Up", color=#ec4899)\nplot(kcL, "KC Lo", color=#ec4899)`);
+    if (activeExtras.vwap) lines.push(`plot(ta.vwap(hlc3), "VWAP", color=color.yellow, linewidth=2)`);
+    return lines.join("\n");
+  }
+
+  function pineStrategy(d, ruleId, slMult, maxHold) {
+    const sym = d.sym || "SYMBOL";
+    const comm = d.isCommodity ? "0.05" : "0.10";
+    const condMap = {
+      rsi2_10:    `longSig = ta.rsi(close, 2) < 10`,
+      rsi2_15:    `longSig = ta.rsi(close, 2) < 15`,
+      rsi2_25:    `longSig = ta.rsi(close, 2) < 25`,
+      ema9_pb:    `e9 = ta.ema(close,9)\ne20 = ta.ema(close,20)\nlongSig = e9 > e9[3] and e9 > e20 and low <= e9 * 1.006 and close >= e9`,
+      bo10:       `longSig = close > ta.highest(high[1], 10)`,
+      bb_reclaim: `[bbM, _, bbL] = ta.bb(close, 20, 1.8)\nlongSig = low <= bbL and close > open`,
+      st_flip:    `[stVal, stDir] = ta.supertrend(3.0, 10)\nlongSig = stDir < 0 and stDir[1] > 0`,
+    };
+    const exitMap = {
+      ema9_pb: `strategy.exit("T1_1.5R", "L", stop=slPx, limit=close + 1.5 * (close - slPx))`,
+      bo10:    `strategy.exit("T1_1.8R", "L", stop=slPx, limit=close + 1.8 * (close - slPx))`,
+      st_flip: `if stDir > 0\n    strategy.close("L", comment="ST Flip Down")`,
+    };
+    return `//@version=6
+strategy("Desk OS · ${sym} ${ruleId} (${slMult}ATR)", overlay=true, initial_capital=100000,
+     default_qty_type=strategy.percent_of_equity, default_qty_value=10,
+     commission_type=strategy.commission.percent, commission_value=${comm}, calc_on_every_tick=false)
+
+atr14 = ta.atr(14)
+${condMap[ruleId] || condMap.rsi2_10}
+var int eBar = na
+var float slPx = na
+if longSig and strategy.position_size == 0
+    slPx := close - ${slMult} * atr14
+    eBar := bar_index
+    strategy.entry("L", strategy.long)
+    strategy.exit("SL", "L", stop=slPx)
+${exitMap[ruleId] || `if strategy.position_size > 0 and (ta.rsi(close, 2) > 70 or (bar_index - eBar) >= ${maxHold})\n    strategy.close("L", comment="RSI2>70/MaxHold")`}`;
+  }
+
+  /* ===== Backtest Agent Loop (14 Iterations: 7 Rules × 2 Stops, IS 65% / OOS 35%) ===== */
+  function proposeLoopPlan(d) {
+    const nBars = d.bars.length;
+    const splitIdx = Math.max(20, Math.floor(nBars * 0.65));
+    const costPct = d.isCommodity ? 0.10 : 0.20;
+    const planId = "loop_" + (d.sym || "SYM").toLowerCase() + "_" + Date.now().toString(36).slice(-5);
+    return {
+      planId, sym: d.sym, nBars, splitIdx,
+      isRange: `${d.bars[0][0]} → ${d.bars[splitIdx - 1][0]}`,
+      oosRange: `${d.bars[splitIdx][0]} → ${d.bars[nBars - 1][0]}`,
+      costPct, rules: RULES, slMults: [2.0, 3.0], maxHold: 10,
+    };
+  }
+
+  function runLoopPlan(d, plan) {
+    const bars = d.bars, closes = bars.map(b => b[4]);
+    const rsi2 = calcRsi(closes, 2), atr14 = calcAtr(bars, 14), stObj = calcSupertrend(bars, 10, 3.0);
+    const attempts = [];
+    plan.rules.forEach(rule => {
+      plan.slMults.forEach(slm => {
+        const isR = evalTradesFull(bars, closes, rsi2, atr14, stObj, 12, plan.splitIdx, rule.id, slm, plan.maxHold, plan.costPct);
+        const oosR = evalTradesFull(bars, closes, rsi2, atr14, stObj, plan.splitIdx, bars.length - 1, rule.id, slm, plan.maxHold, plan.costPct);
+        const pass = oosR.n >= 2 && oosR.pf > 1.15 && oosR.avg > 0;
+        attempts.push({ name: `${rule.label} · ${slm}ATR`, ruleId: rule.id, slm, maxHold: plan.maxHold, is: isR, oos: oosR, pass });
+      });
+    });
+    attempts.sort((a, b) => (b.pass - a.pass) || (b.oos.pf - a.oos.pf) || (b.oos.avg - a.oos.avg));
+    return { plan, attempts, best: attempts[0] };
+  }
+
+  /* ===== Natural-Language Brainstorm Parser ===== */
+  function parseIdeaPrompt(txt) {
+    const t = String(txt || "").toLowerCase();
+    let ruleId = "rsi2_10", slMult = 3.0, maxHold = 10;
+    if (t.includes("supertrend") || t.includes("st flip")) ruleId = "st_flip";
+    else if (t.includes("breakout") || t.includes("donchian") || t.includes("high")) ruleId = "bo10";
+    else if (t.includes("bollinger") || t.includes("bb")) ruleId = "bb_reclaim";
+    else if (t.includes("ema") || t.includes("pullback")) ruleId = "ema9_pb";
+    else if (t.includes("25")) ruleId = "rsi2_25";
+    else if (t.includes("15")) ruleId = "rsi2_15";
+    const mSl = t.match(/(\d(?:\.\d)?)\s*atr/);
+    if (mSl) slMult = Math.max(1.0, Math.min(5.0, parseFloat(mSl[1])));
+    const mH = t.match(/(\d+)\s*(?:bar|day|d\b)/);
+    if (mH) maxHold = Math.max(3, Math.min(25, parseInt(mH[1], 10)));
+    return { ruleId, slMult, maxHold };
+  }
+
+  /* ===== Static Linter ===== */
+  function lintQuantCode(code) {
+    const lines = String(code || "").split(/\r?\n/), issues = [];
+    const isPine = /@version=|\bstrategy\.|\bindicator\(|\bstudy\(|\bta\./.test(code);
+    const isPy = /\bdef\s+|\bimport\s+|\.shift\(/.test(code);
+    const hasV6 = /@version=6/.test(code);
+    let hasEntry = false, hasExit = false;
+    lines.forEach((ln, idx) => {
+      const n = idx + 1, t = ln.trim();
+      if (!t || t.startsWith("//") || t.startsWith("#")) return;
+      if (/\bstudy\s*\(/.test(ln)) issues.push({ line: n, sev: "err", msg: "Deprecated v4 `study()` — replace with `indicator()` and `//@version=6`." });
+      if (/request\.security\s*\(/.test(ln) && /lookahead_on/.test(ln)) issues.push({ line: n, sev: "err", msg: "Future look-ahead leak: `barmerge.lookahead_on` repaints historical bars." });
+      if (/request\.security\s*\(/.test(ln) && !/lookahead_off/.test(ln)) issues.push({ line: n, sev: "warn", msg: "Pass `lookahead=barmerge.lookahead_off` in `request.security()`." });
+      if (/\bsecurity\s*\(/.test(ln) && !/request\.security/.test(ln)) issues.push({ line: n, sev: "err", msg: "Deprecated v4 `security()` — use `request.security()`." });
+      if (/\b(rsi|ema|sma|atr|macd)\s*\(/.test(ln) && !/\bta\.\w+\s*\(/.test(ln) && isPine && !/\bdef\b/.test(ln)) issues.push({ line: n, sev: "warn", msg: "Use `ta.` prefix in Pine v5/v6 (`ta.rsi`, `ta.ema`, `ta.atr`, etc.)." });
+      if (/strategy\.entry\s*\(/.test(ln)) hasEntry = true;
+      if (/strategy\.(exit|close)\s*\(/.test(ln)) hasExit = true;
+      if (/\.shift\(\s*-\d+\s*\)/.test(ln)) issues.push({ line: n, sev: "err", msg: "Python look-ahead bug: negative `.shift(-k)` leaks future prices." });
+      if (/\bvar\s+/.test(ln) && /^\s{4,}/.test(ln)) issues.push({ line: n, sev: "warn", msg: "`var` inside conditional block — consider top-level declaration." });
+    });
+    if (isPine && !hasV6) issues.unshift({ line: 1, sev: "warn", msg: "Missing `//@version=6` directive at top of script." });
+    if (hasEntry && !hasExit) issues.push({ line: 1, sev: "err", msg: "`strategy.entry()` has no matching `strategy.exit()` / `strategy.close()`." });
+    if (!lines.some(l => l.trim())) issues.push({ line: 1, sev: "warn", msg: "Paste Pine Script® or Python code above, or click Load Sample Buggy Script." });
+    return { kind: isPine ? "Pine Script" : (isPy ? "Python" : "Generic"), issues };
+  }
+
+  /* ===== Live Canvas Overlay Renderer (Called by both charts!) ===== */
+  function renderOverlays(ctx, g) {
+    const d = getHostData(); if (!d || !d.bars) return;
+    loadPersistedForSym(d);
+    const { fb, bars, vs, N, pL, pR, pT, plotH, xMax, W, xL, xG, yO, dec, cs } = g;
+
+    // 1. Extra Live Indicators
+    if (activeExtras.donchian) {
+      const dc = calcDonchian(fb, 20);
+      [dc.hi, dc.lo].forEach(arr => {
+        ctx.strokeStyle = "rgba(249,115,22,0.68)"; ctx.lineWidth = 1.25; ctx.setLineDash([3,3]); ctx.beginPath();
+        let st = false; for (let i = 0; i < N; i++) { const v = arr[vs + i]; if (v == null) continue; st ? ctx.lineTo(xL(i), yO(v)) : (ctx.moveTo(xL(i), yO(v)), st = true); }
+        ctx.stroke(); ctx.setLineDash([]);
+      });
+    }
+    if (activeExtras.keltner) {
+      const kc = calcKeltner(fb, 1.5);
+      [kc.up, kc.lo].forEach(arr => {
+        ctx.strokeStyle = "rgba(236,72,153,0.62)"; ctx.lineWidth = 1.2; ctx.beginPath();
+        let st = false; for (let i = 0; i < N; i++) { const v = arr[vs + i]; if (v == null) continue; st ? ctx.lineTo(xL(i), yO(v)) : (ctx.moveTo(xL(i), yO(v)), st = true); }
+        ctx.stroke();
+      });
+    }
+    if (activeExtras.vwap) {
+      const vw = calcVwap(fb, vs);
+      ctx.strokeStyle = "#eab308"; ctx.lineWidth = 1.7; ctx.beginPath();
+      let st = false; for (let i = 0; i < N; i++) { const v = vw[vs + i]; if (v == null) continue; st ? ctx.lineTo(xL(i), yO(v)) : (ctx.moveTo(xL(i), yO(v)), st = true); }
+      ctx.stroke();
+    }
+    if (activeExtras.supertrend) {
+      const { st, dir } = calcSupertrend(fb, 10, 3.0);
+      for (let i = 1; i < N; i++) {
+        const v0 = st[vs + i - 1], v1 = st[vs + i], d1 = dir[vs + i];
+        if (v0 == null || v1 == null) continue;
+        ctx.strokeStyle = d1 === 1 ? "#22c55e" : "#ef4444";
+        ctx.lineWidth = 2.0; ctx.beginPath();
+        ctx.moveTo(xL(i - 1), yO(v0)); ctx.lineTo(xL(i), yO(v1)); ctx.stroke();
+      }
+    }
+
+    // 2. Live Applied Strategy Markers (Buy ▲, Exit ▼, Trade Connector, Last Stop Line!)
+    if (appliedStrat && appliedStrat.sym === d.sym && appliedStrat.trades) {
+      ctx.font = "bold 10px ui-monospace, monospace";
+      appliedStrat.trades.forEach((tr, ti) => {
+        const xE = xG(tr.entryI), xX = xG(tr.exitI);
+        const yE = yO(tr.entryPx), yX = yO(tr.exitPx);
+        const inViewE = tr.entryI >= vs && tr.entryI < vs + N;
+        const inViewX = tr.exitI >= vs && tr.exitI < vs + N;
+        if (inViewE || inViewX) {
+          ctx.strokeStyle = tr.retPct >= 0 ? "rgba(34,197,94,0.55)" : "rgba(239,68,68,0.55)";
+          ctx.lineWidth = 1.25; ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(Math.max(pL, xE), yE); ctx.lineTo(Math.min(xMax, xX), yX); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        if (inViewE) {
+          const yLow = yO(fb[tr.entryI][3]) + 15;
+          ctx.fillStyle = "#22c55e";
+          ctx.beginPath(); ctx.moveTo(xE, yLow - 9); ctx.lineTo(xE - 6, yLow + 1); ctx.lineTo(xE + 6, yLow + 1); ctx.closePath(); ctx.fill();
+          ctx.fillText("B", xE - 3, yLow + 11);
+        }
+        if (inViewX) {
+          const yHi = yO(fb[tr.exitI][2]) - 14;
+          const col = tr.retPct >= 0 ? "#38bdf8" : "#ef4444";
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.moveTo(xX, yHi + 9); ctx.lineTo(xX - 6, yHi - 1); ctx.lineTo(xX + 6, yHi - 1); ctx.closePath(); ctx.fill();
+          ctx.fillText(`${tr.retPct >= 0 ? "+" : ""}${tr.retPct}%`, xX - 14, yHi - 4);
+        }
+        if (ti === appliedStrat.trades.length - 1) {
+          const ys = yO(tr.slPx);
+          if (ys >= pT && ys <= pT + plotH) {
+            ctx.strokeStyle = "rgba(239,68,68,0.7)"; ctx.setLineDash([4, 2]);
+            ctx.beginPath(); ctx.moveTo(Math.max(pL, xE), ys); ctx.lineTo(W - pR, ys); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+      });
+      // Active Strategy Watermark Pill inside top-left of chart
+      const st = appliedStrat.stats;
+      const badge = `STRATEGY: ${appliedStrat.label} | n=${st.n} Win ${st.win}% Net ${st.net >= 0 ? "+" : ""}${st.net}%`;
+      ctx.fillStyle = "rgba(9,13,18,0.86)";
+      ctx.fillRect(pL + 4, pT + 3, Math.min(xMax - pL - 8, badge.length * 6.4 + 14), 17);
+      ctx.fillStyle = st.net >= 0 ? "#4ade80" : "#fca5a5";
+      ctx.fillText(badge, pL + 10, pT + 15);
+    }
+  }
+
+  /* ===== Drawer Rendering ===== */
+  function renderMenu() {
+    const m = document.getElementById("qMenu"); if (!m) return;
+    m.innerHTML = MODES.map(x => `<button class="q-menu-item ${x.id === qMode ? "active" : ""}" data-qmode="${x.id}" role="menuitem">${x.icon}<span>${x.label}</span></button>`).join("");
+    m.querySelectorAll("[data-qmode]").forEach(btn => btn.addEventListener("click", () => {
+      qMode = btn.dataset.qmode;
+      m.classList.remove("open");
+      document.getElementById("qModeBtn").setAttribute("aria-expanded", "false");
+      renderDrawer();
+    }));
+  }
+
+  function activeStratBanner(d) {
+    if (!appliedStrat || appliedStrat.sym !== d.sym) return "";
+    const st = appliedStrat.stats;
+    return `<div class="q-active-banner">
+      <span><strong style="color:#4ade80">● LIVE ON CHART:</strong> ${escQ(appliedStrat.label)} · n=${st.n} (${st.win}% / ${st.net >= 0 ? "+" : ""}${st.net}%)</span>
+      <button class="q-btn mini danger" id="qClrStratBtn">Clear</button>
+    </div>`;
+  }
+
+  function bindClrStrat(d) {
+    const b = document.getElementById("qClrStratBtn");
+    if (b) b.addEventListener("click", () => { clearStrategyFromChart(d); renderDrawer(); });
+  }
+
+  function renderDrawer() {
+    const d = getHostData(); if (!d) return;
+    loadPersistedForSym(d);
+    const h = getHost();
+    const hostOv = (h && h.getOverlay) ? h.getOverlay() : {};
+    const symB = document.getElementById("qSymBadge"); if (symB) symB.textContent = d.sym;
+    const curMode = MODES.find(x => x.id === qMode) || MODES[0];
+    const lbl = document.getElementById("qModeLabel");
+    if (lbl) lbl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:7px;color:${qMode==="loop"?"#eab308":"#f1f5f9"}">${curMode.icon.replace("<svg", '<svg style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8"')}<span>${curMode.label}</span></span>`;
+    renderMenu();
+    const body = document.getElementById("qBody"); if (!body) return;
+
+    const bars = d.bars || [], last = bars[bars.length - 1] || [];
+    const closes = bars.map(b => b[4]);
+    const r2 = calcRsi(closes, 2)[bars.length - 1];
+    const r14 = calcRsi(closes, 14)[bars.length - 1];
+    const atr = calcAtr(bars, 14)[bars.length - 1];
+    const cur = d.currency || "", dec = d.close < 10 ? 3 : (d.close < 100 ? 2 : 1);
+
+    if (qMode === "chart") {
+      const stack = (last[6] != null && last[7] != null) ? (last[4] >= last[6] && last[6] >= last[7] ? "BULLISH STACK" : (last[4] < last[6] && last[6] < last[7] ? "BEARISH STACK" : "MIXED / CHOP")) : "—";
+      const onExtras = EXTRA_INDS.filter(x => activeExtras[x.key]).map(x => x.label);
+      body.innerHTML = `${activeStratBanner(d)}
+        <div class="q-card">
+          <h3><span>Live Chart Snapshot · ${escQ(d.sym)}</span><span class="pill ${d.chg >= 0 ? "p-bull" : "p-bear"}">${d.chg >= 0 ? "+" : ""}${Number(d.chg || 0).toFixed(2)}%</span></h3>
+          <div class="q-kv">
+            <div><span>Close (${escQ(last[0] || "")})</span><strong>${cur}${Number(d.close || 0).toFixed(dec)}</strong></div>
+            <div><span>MA Structure</span><strong>${stack}</strong></div>
+            <div><span>EMA9 / EMA20</span><strong>${last[6] != null ? last[6].toFixed(dec) : "—"} / ${last[7] != null ? last[7].toFixed(dec) : "—"}</strong></div>
+            <div><span>SMA50 / ATR14</span><strong>${last[8] != null ? last[8].toFixed(dec) : "—"} / ${atr != null ? atr.toFixed(dec) : "—"}</strong></div>
+            <div><span>RSI(2) / RSI(14)</span><strong>${r2 != null ? r2.toFixed(1) : "—"} / ${r14 != null ? r14.toFixed(1) : "—"}</strong></div>
+            <div><span>S20 / R20</span><strong>${d.sup20 ?? "—"} / ${d.res20 ?? "—"}</strong></div>
+            <div><span>80% 10d Cone</span><strong>${d.coneLo ?? "—"}–${d.coneHi ?? "—"}</strong></div>
+            <div><span>Desk Verdict</span><strong>${escQ(d.verdict || "—")}</strong></div>
+          </div>
+          ${d.extraNote ? `<div style="margin-top:8px;font-size:11px;color:#94a3b8">${escQ(d.extraNote)}</div>` : ""}
+        </div>
+        <div class="q-card">
+          <h3>Apply Anything Instantly</h3>
+          <div class="q-btn-row">
+            <button class="q-btn go" data-qjump="indicator">∿ Apply Indicators</button>
+            <button class="q-btn primary" data-qjump="strategy">⊕ Apply Strategy</button>
+            <button class="q-btn" data-qjump="loop">⇄ Backtest Loop</button>
+            <button class="q-btn" data-qjump="brainstorm">💡 Brainstorm</button>
+          </div>
+          <div style="font-size:10.5px;color:#94a3b8;margin-top:7px">Extra Indicators ON: <strong>${onExtras.length ? escQ(onExtras.join(", ")) : "None"}</strong> · Magnet: <strong>${magnetOn ? "ON" : "OFF"}</strong></div>
+        </div>`;
+      bindClrStrat(d);
+      body.querySelectorAll("[data-qjump]").forEach(b => b.addEventListener("click", () => { qMode = b.dataset.qjump; renderDrawer(); }));
+    } else if (qMode === "indicator") {
+      const coreList = [
+        { key: "ema9", label: "EMA 9", color: "#38bdf8" },
+        { key: "ema20", label: "EMA 20", color: "#f59e0b" },
+        { key: "sma50", label: "SMA 50", color: "#c084fc" },
+        { key: "bb", label: "BB (20,2)", color: "#a78bfa" },
+        { key: "sr", label: "S20 / R20", color: "#22c55e" },
+        { key: "cone", label: "80% 10d Cone", color: "#38bdf8" },
+      ];
+      const code = pineIndicator(d, hostOv);
+      body.innerHTML = `${activeStratBanner(d)}
+        <div class="q-card">
+          <h3><span>Click to Apply LIVE on Chart</span><span class="pill p-bull">Instant</span></h3>
+          <div class="q-ind-grid">
+            ${coreList.map(x => `<button class="q-ind-btn ${hostOv[x.key] ? "on" : ""}" data-core-ind="${x.key}"><span><span class="q-ind-dot" style="background:${x.color}"></span>${x.label}</span><span>${hostOv[x.key] ? "ON" : "OFF"}</span></button>`).join("")}
+            ${EXTRA_INDS.map(x => `<button class="q-ind-btn ${activeExtras[x.key] ? "on" : ""}" data-extra-ind="${x.key}"><span><span class="q-ind-dot" style="background:${x.color}"></span>${x.label}</span><span>${activeExtras[x.key] ? "ON" : "OFF"}</span></button>`).join("")}
+          </div>
+          <div class="q-btn-row" style="margin-top:8px">
+            <button class="q-btn go" id="qAllExtraOn">Enable Supertrend + VWAP</button>
+            <button class="q-btn" id="qAllExtraOff">Reset Extras</button>
+          </div>
+        </div>
+        <div class="q-card">
+          <h3><span>Synced Pine Script® v6</span><button class="q-btn mini primary" id="qCopyInd">Copy Pine v6</button></h3>
+          <pre class="q-code">${escQ(code)}</pre>
+        </div>`;
+      bindClrStrat(d);
+      body.querySelectorAll("[data-core-ind]").forEach(b => b.addEventListener("click", () => {
+        if (h && h.toggleOverlay) h.toggleOverlay(b.dataset.coreInd);
+        renderDrawer();
+      }));
+      body.querySelectorAll("[data-extra-ind]").forEach(b => b.addEventListener("click", () => {
+        const k = b.dataset.extraInd;
+        activeExtras[k] = !activeExtras[k];
+        lsSet("q_ind_" + d.sym, activeExtras);
+        redrawHost(); renderDrawer();
+      }));
+      document.getElementById("qAllExtraOn").addEventListener("click", () => {
+        activeExtras.supertrend = true; activeExtras.vwap = true;
+        lsSet("q_ind_" + d.sym, activeExtras); redrawHost(); renderDrawer();
+      });
+      document.getElementById("qAllExtraOff").addEventListener("click", () => {
+        activeExtras = { supertrend: false, donchian: false, keltner: false, vwap: false };
+        lsSet("q_ind_" + d.sym, activeExtras); redrawHost(); renderDrawer();
+      });
+      document.getElementById("qCopyInd").addEventListener("click", e => copyTxt(code, e.target));
+    } else if (qMode === "strategy") {
+      const ruleObj = RULES.find(r => r.id === draftRule) || RULES[0];
+      const preview = executeStrategy(d, draftRule, draftSl, draftHold);
+      const st = preview.stats;
+      const code = pineStrategy(d, draftRule, draftSl, draftHold);
+      body.innerHTML = `${activeStratBanner(d)}
+        <div class="q-card">
+          <h3><span>Apply Strategy LIVE on Chart</span><span class="pill p-info">Causal</span></h3>
+          <div style="display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:7px">
+            <select class="q-select" id="qRuleSel">${RULES.map(r => `<option value="${r.id}" ${r.id === draftRule ? "selected" : ""}>${r.label}</option>`).join("")}</select>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <select class="q-select" id="qSlSel">${[1.5, 2.0, 2.5, 3.0].map(v => `<option value="${v}" ${v === draftSl ? "selected" : ""}>Stop: ${v} × ATR</option>`).join("")}</select>
+              <select class="q-select" id="qHoldSel">${[5, 8, 10, 15].map(v => `<option value="${v}" ${v === draftHold ? "selected" : ""}>Max Hold: ${v} bars</option>`).join("")}</select>
+            </div>
+          </div>
+          <div style="font-size:10.5px;color:#94a3b8;margin-bottom:7px">${escQ(ruleObj.desc)}</div>
+          <div class="q-btn-row">
+            <button class="q-btn go" id="qApplyStratBtn">✓ Apply to Chart (Draw Arrows)</button>
+            <button class="q-btn danger" id="qRemoveStratBtn">Clear</button>
+          </div>
+          <div class="q-kv" style="margin-top:8px">
+            <div><span>Trades / Win %</span><strong>${st.n} / ${st.win}%</strong></div>
+            <div><span>Net % / PF</span><strong class="${st.net >= 0 ? "up" : "dn"}">${st.net >= 0 ? "+" : ""}${st.net}% / ${st.pf}</strong></div>
+            <div><span>Avg Trade / Max DD</span><strong>${st.avg >= 0 ? "+" : ""}${st.avg}% / -${st.dd}%</strong></div>
+            <div><span>RT Cost Deducted</span><strong>${preview.costPct.toFixed(2)}%</strong></div>
+          </div>
+          <div class="q-eq-wrap">${equitySvg(st.eqCurve)}</div>
+        </div>
+        ${st.trades.length ? `<div class="q-card"><h3>Trade Log (${st.trades.length})</h3><table class="q-tbl"><thead><tr><th>Entry</th><th>Exit</th><th>Reason</th><th>Ret%</th></tr></thead><tbody>${st.trades.map(t => `<tr><td>${t.entryDate.slice(5)}</td><td>${t.exitDate.slice(5)}</td><td>${t.reason}</td><td class="${t.retPct >= 0 ? "up" : "dn"}"><strong>${t.retPct >= 0 ? "+" : ""}${t.retPct}%</strong></td></tr>`).join("")}</tbody></table></div>` : ""}
+        <div class="q-card">
+          <h3><span>Pine Script® v6 Export</span><button class="q-btn mini primary" id="qCopyStrat">Copy Pine v6</button></h3>
+          <pre class="q-code">${escQ(code)}</pre>
+        </div>`;
+      bindClrStrat(d);
+      document.getElementById("qRuleSel").addEventListener("change", e => { draftRule = e.target.value; renderDrawer(); });
+      document.getElementById("qSlSel").addEventListener("change", e => { draftSl = parseFloat(e.target.value); renderDrawer(); });
+      document.getElementById("qHoldSel").addEventListener("change", e => { draftHold = parseInt(e.target.value, 10); renderDrawer(); });
+      document.getElementById("qApplyStratBtn").addEventListener("click", () => { applyStrategyToChart(d, draftRule, draftSl, draftHold, true); renderDrawer(); });
+      document.getElementById("qRemoveStratBtn").addEventListener("click", () => { clearStrategyFromChart(d); renderDrawer(); });
+      document.getElementById("qCopyStrat").addEventListener("click", e => copyTxt(code, e.target));
+    } else if (qMode === "loop") {
+      const plan = (lastPlan && lastPlan.sym === d.sym) ? lastPlan : proposeLoopPlan(d);
+      lastPlan = plan;
+      const res = (lastLoopRes && lastLoopRes.plan.planId === plan.planId) ? lastLoopRes : null;
+      let resHtml = "";
+      if (res) {
+        const b = res.best, passCnt = res.attempts.filter(a => a.pass).length;
+        resHtml = `
+          <div class="q-card" style="border-color:${b.pass ? "rgba(34,197,94,.5)" : "rgba(245,158,11,.5)"}">
+            <h3><span>Loop Report · ${res.attempts.length} tests</span><span class="pill ${b.pass ? "p-bull" : "p-warn"}">${passCnt} PASS OOS</span></h3>
+            <div class="q-kv">
+              <div><span>#1 Setup</span><strong style="font-size:10px">${escQ(b.name)}</strong></div>
+              <div><span>OOS Verdict</span><strong class="${b.pass ? "up" : "wn"}">${b.pass ? "CANDIDATE" : "UNPROVEN"}</strong></div>
+              <div><span>IS Win/PF (n=${b.is.n})</span><strong>${b.is.win}% / ${b.is.pf}</strong></div>
+              <div><span>OOS Win/PF (n=${b.oos.n})</span><strong class="${b.oos.avg > 0 ? "up" : "dn"}">${b.oos.win}% / ${b.oos.pf}</strong></div>
+            </div>
+            <div style="overflow-x:auto;margin-top:8px">
+              <table class="q-tbl">
+                <thead><tr><th>Strategy</th><th>IS</th><th>OOS n/Avg</th><th>PF</th><th>Chart</th></tr></thead>
+                <tbody>${res.attempts.map((a, idx) => {
+                  const isAct = appliedStrat && appliedStrat.sym === d.sym && appliedStrat.ruleId === a.ruleId && appliedStrat.slMult === a.slm;
+                  return `<tr class="${isAct ? "active-row" : (a.pass ? "pass-row" : "")}">
+                    <td>${escQ(a.name)}</td>
+                    <td>${a.is.avg}%</td>
+                    <td class="${a.oos.avg > 0 ? "up" : "dn"}">${a.oos.n}/${a.oos.avg > 0 ? "+" : ""}${a.oos.avg}%</td>
+                    <td><strong>${a.oos.pf}</strong></td>
+                    <td><button class="q-btn mini ${isAct ? "go" : "primary"}" data-loop-apply="${idx}">${isAct ? "ON" : "Apply"}</button></td>
+                  </tr>`;
+                }).join("")}</tbody>
+              </table>
+            </div>
+            <div style="font-size:10px;color:#94a3b8;margin-top:7px">⚠ 65 daily bars gives a small OOS sample (${plan.oosRange}). Verify with the 218-F&amp;O 5-yr engine &amp; 50-trade paper gate before risking capital.</div>
+          </div>`;
+      }
+      body.innerHTML = `${activeStratBanner(d)}
+        <div class="q-card">
+          <h3><span>1. Proposed Backtest Agent Loop</span><span class="pill p-info mono">${escQ(plan.planId)}</span></h3>
+          <div class="q-kv">
+            <div><span>In-Sample (65%)</span><strong style="font-size:10px">${plan.isRange}</strong></div>
+            <div><span>OOS Holdout (35%)</span><strong style="font-size:10px">${plan.oosRange}</strong></div>
+            <div><span>Iterations</span><strong>${plan.rules.length * plan.slMults.length} tests</strong></div>
+            <div><span>Round-Trip Cost</span><strong>${plan.costPct.toFixed(2)}%</strong></div>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;margin:8px 0;cursor:pointer">
+            <input type="checkbox" id="qAutoApplyChk" ${autoApplyBest ? "checked" : ""} style="width:auto" /> Auto-apply #1 winning OOS strategy to chart
+          </label>
+          <div class="q-btn-row">
+            <button class="q-btn primary" id="qRunLoopBtn">▶ Approve &amp; Run Loop</button>
+            <button class="q-btn" id="qNewPlanBtn">↻ New Plan</button>
+          </div>
+        </div>
+        ${resHtml}`;
+      bindClrStrat(d);
+      document.getElementById("qAutoApplyChk").addEventListener("change", e => { autoApplyBest = !!e.target.checked; });
+      document.getElementById("qRunLoopBtn").addEventListener("click", () => {
+        lastLoopRes = runLoopPlan(d, plan);
+        if (autoApplyBest && lastLoopRes.best) applyStrategyToChart(d, lastLoopRes.best.ruleId, lastLoopRes.best.slm, plan.maxHold, true);
+        renderDrawer();
+      });
+      document.getElementById("qNewPlanBtn").addEventListener("click", () => { lastPlan = proposeLoopPlan(d); lastLoopRes = null; renderDrawer(); });
+      body.querySelectorAll("[data-loop-apply]").forEach(btn => btn.addEventListener("click", () => {
+        const a = res.attempts[parseInt(btn.dataset.loopApply, 10)];
+        if (a) { applyStrategyToChart(d, a.ruleId, a.slm, plan.maxHold, true); renderDrawer(); }
+      }));
+    } else if (qMode === "brainstorm") {
+      const hyps = [
+        { title: "Supertrend(10,3) Flip Long", ruleId: "st_flip", slMult: 3.0, maxHold: 12, test: `Enter on fresh bearish→bullish Supertrend flip; also turns on the green/red Supertrend line.`, gate: "Only trust if OOS PF > 1.20 after costs." },
+        { title: "RSI(2) < 15 Pullback (3-ATR SL)", ruleId: "rsi2_15", slMult: 3.0, maxHold: 10, test: `Wider 3-ATR stop avoids noise shakeouts vs 2-ATR (218 F&O: 2.0% vs 5.2% winners stopped out).`, gate: "Reject if OOS Avg % falls below +0.25%." },
+        { title: "9 EMA Pullback Continuation", ruleId: "ema9_pb", slMult: 2.0, maxHold: 10, test: `Slope Δ3>0 and EMA9>EMA20 pullback touch; fixed 1.5R target exit.`, gate: "Compare vs buy-and-hold & RSI(2) dip." },
+        { title: "10d Breakout (Momentum)", ruleId: "bo10", slMult: 2.5, maxHold: 10, test: `Close > prior 10-bar high; target 1.8R. Test honestly — breakouts often have <45% win rate.`, gate: "Need Avg % > +0.3% after RT costs." },
+      ];
+      body.innerHTML = `${activeStratBanner(d)}
+        <div class="q-card">
+          <h3><span>Brainstorm &amp; Run Idea Live</span><span class="pill p-gold">Interactive</span></h3>
+          <input class="q-input" id="qBrainIn" placeholder="Type idea: e.g. 'supertrend 3 atr', 'rsi2 15 10 days', '9 ema pullback'…" value="${escQ(brainPrompt)}" />
+          <div class="q-btn-row" style="margin-top:7px">
+            <button class="q-btn go" id="qBrainRunBtn">⚡ Test &amp; Apply on Chart</button>
+            <button class="q-btn" id="qBrainToLoopBtn">⇄ Sweep All 14</button>
+          </div>
+          ${brainMsg ? `<div style="margin-top:7px;font-size:11px;color:#38bdf8">${escQ(brainMsg)}</div>` : ""}
+        </div>
+        ${hyps.map((h, i) => `
+          <div class="q-card">
+            <h3><span>#${i + 1} · ${escQ(h.title)}</span><span class="pill p-mute">1-Var Test</span></h3>
+            <div style="font-size:11px;color:#dbe4f0;margin-bottom:4px">${escQ(h.test)}</div>
+            <div style="font-size:10px;color:#94a3b8;margin-bottom:7px"><strong style="color:#4ade80">Gate:</strong> ${escQ(h.gate)}</div>
+            <button class="q-btn primary" data-br-apply="${i}">▶ Run &amp; Apply on Chart</button>
+          </div>`).join("")}`;
+      bindClrStrat(d);
+      const inp = document.getElementById("qBrainIn");
+      inp.addEventListener("input", () => { brainPrompt = inp.value; });
+      document.getElementById("qBrainRunBtn").addEventListener("click", () => {
+        brainPrompt = inp.value;
+        const p = parseIdeaPrompt(brainPrompt);
+        if (p.ruleId === "st_flip") { activeExtras.supertrend = true; lsSet("q_ind_" + d.sym, activeExtras); }
+        const res = applyStrategyToChart(d, p.ruleId, p.slMult, p.maxHold, true);
+        brainMsg = `Applied ${res.label} (${res.maxHold}b): n=${res.stats.n}, Win ${res.stats.win}%, Net ${res.stats.net >= 0 ? "+" : ""}${res.stats.net}%, PF ${res.stats.pf}.`;
+        renderDrawer();
+      });
+      document.getElementById("qBrainToLoopBtn").addEventListener("click", () => { qMode = "loop"; renderDrawer(); });
+      body.querySelectorAll("[data-br-apply]").forEach(btn => btn.addEventListener("click", () => {
+        const hItem = hyps[parseInt(btn.dataset.brApply, 10)];
+        if (hItem.ruleId === "st_flip") { activeExtras.supertrend = true; lsSet("q_ind_" + d.sym, activeExtras); }
+        const res = applyStrategyToChart(d, hItem.ruleId, hItem.slMult, hItem.maxHold, true);
+        brainMsg = `Applied #${parseInt(btn.dataset.brApply, 10) + 1} (${res.label}): n=${res.stats.n}, Win ${res.stats.win}%, Net ${res.stats.net >= 0 ? "+" : ""}${res.stats.net}%.`;
+        renderDrawer();
+      }));
+    } else if (qMode === "fix") {
+      const sample = `study("Buggy Momentum")\nhtf = security(syminfo.tickerid, "D", close, lookahead=barmerge.lookahead_on)\nval = rsi(close, 2)\nif val < 10\n    var count = 0\n    strategy.entry("L", strategy.long)`;
+      const issueHtml = fixerRes ? `
+        <div class="q-card">
+          <h3><span>Static Lint Report (${escQ(fixerRes.kind)})</span><span class="pill ${fixerRes.issues.some(x => x.sev === "err") ? "p-bear" : (fixerRes.issues.length ? "p-warn" : "p-bull")}">${fixerRes.issues.length} issue(s)</span></h3>
+          ${fixerRes.issues.length ? fixerRes.issues.map(i => `<div class="q-issue ${i.sev}"><strong>L${i.line} [${i.sev.toUpperCase()}]:</strong> ${escQ(i.msg)}</div>`).join("") : `<div class="q-issue ok"><strong>PASS:</strong> No deprecated syntax, look-ahead leaks, or missing exit rules detected.</div>`}
+        </div>` : "";
+      body.innerHTML = `
+        <div class="q-card">
+          <h3><span>Fix My Code · Static Linter</span><span class="pill p-mute">Pine / Python</span></h3>
+          <textarea class="q-textarea" id="qFixIn" placeholder="Paste Pine Script® or Python backtest code…">${escQ(fixerCode)}</textarea>
+          <div class="q-btn-row" style="margin-top:8px">
+            <button class="q-btn primary" id="qRunLintBtn">🔧 Inspect Code</button>
+            <button class="q-btn" id="qSampleBugBtn">Load Sample Buggy Script</button>
+            <button class="q-btn" id="qClearLintBtn">Clear</button>
+          </div>
+        </div>${issueHtml}`;
+      const ta = document.getElementById("qFixIn");
+      ta.addEventListener("input", () => { fixerCode = ta.value; });
+      document.getElementById("qRunLintBtn").addEventListener("click", () => { fixerCode = ta.value; fixerRes = lintQuantCode(fixerCode); renderDrawer(); });
+      document.getElementById("qSampleBugBtn").addEventListener("click", () => { fixerCode = sample; fixerRes = lintQuantCode(sample); renderDrawer(); });
+      document.getElementById("qClearLintBtn").addEventListener("click", () => { fixerCode = ""; fixerRes = null; renderDrawer(); });
+    } else if (qMode === "screenshot") {
+      const promptTxt = `Analyze this ${d.sym} chart screenshot (${shotMeta || "attach image"}) like an institutional quant trader.\n1. Extract visible indicators, S/R zones, BOS/CHoCH, and trend.\n2. Translate into strict causal Pine Script® v6 (//@version=6, barmerge.lookahead_off, hard 3-ATR SL-L).\n3. Propose an IS/OOS test plan with ${d.isCommodity ? "0.10%" : "0.20%"} round-trip cost.`;
+      body.innerHTML = `
+        <div class="q-card">
+          <h3><span>From a Screenshot → Pine v6 Prompt</span><span class="pill p-info">Upload / Paste</span></h3>
+          <div class="q-drop" id="qDropZone">
+            <div>Drop image here, <strong>click to pick</strong>, or press <strong>Ctrl+V</strong></div>
+            <input type="file" id="qShotFile" accept="image/*" style="display:none" />
+            ${shotDataUrl ? `<img src="${shotDataUrl}" alt="Uploaded chart preview" /><div style="font-size:10px;margin-top:5px;color:#38bdf8">${escQ(shotMeta)}</div>` : ""}
+          </div>
+          <pre class="q-code" style="margin-top:8px;max-height:130px">${escQ(promptTxt)}</pre>
+          <div class="q-btn-row" style="margin-top:8px">
+            <button class="q-btn primary" id="qCopyShotPrompt">Copy Structured Prompt</button>
+          </div>
+        </div>`;
+      const dz = document.getElementById("qDropZone"), fi = document.getElementById("qShotFile");
+      const loadImgFile = f => { if (!f || !f.type.startsWith("image/")) return; const rd = new FileReader(); rd.onload = ev => { shotDataUrl = ev.target.result; shotMeta = `${f.name || "clipboard.png"} (${Math.round(f.size / 1024)} KB)`; renderDrawer(); }; rd.readAsDataURL(f); };
+      dz.addEventListener("click", () => fi.click());
+      fi.addEventListener("change", () => loadImgFile(fi.files && fi.files[0]));
+      dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("dragover"); loadImgFile(e.dataTransfer && e.dataTransfer.files[0]); });
+      document.getElementById("qCopyShotPrompt").addEventListener("click", e => copyTxt(promptTxt, e.target));
+    }
+  }
+
+  function setDrawerOpen(open) {
+    qOpen = !!open;
+    const dr = document.getElementById("qDrawer"), bt = document.getElementById("vrQuantBtn");
+    if (dr) dr.classList.toggle("open", qOpen);
+    if (bt) bt.classList.toggle("open", qOpen);
+    if (qOpen) renderDrawer();
+  }
+
+  function syncRailTool(t) {
+    document.querySelectorAll("[data-rail-tool]").forEach(b => b.classList.toggle("active", b.dataset.railTool === t));
+  }
+
+  function initVelaUI() {
+    document.body.classList.add("has-vrail");
+    document.getElementById("vrQuantBtn").addEventListener("click", () => setDrawerOpen(!qOpen));
+    document.getElementById("qCloseBtn").addEventListener("click", () => setDrawerOpen(false));
+    document.getElementById("qModeBtn").addEventListener("click", () => {
+      const m = document.getElementById("qMenu"), open = !m.classList.contains("open");
+      m.classList.toggle("open", open);
+      document.getElementById("qModeBtn").setAttribute("aria-expanded", String(open));
+    });
+    document.getElementById("qTryLoopBtn").addEventListener("click", () => { qMode = "loop"; setDrawerOpen(true); });
+
+    document.querySelectorAll("[data-rail-tool]").forEach(b => b.addEventListener("click", () => {
+      const t = b.dataset.railTool; syncRailTool(t);
+      const h = getHost(); if (h && h.setTool) h.setTool(t);
+    }));
+    document.getElementById("vrClearBtn").addEventListener("click", () => { if (lockOn) return; const h = getHost(); if (h && h.clearDrawings) h.clearDrawings(); });
+    document.getElementById("vrMagnetBtn").addEventListener("click", e => {
+      magnetOn = !magnetOn; e.currentTarget.classList.toggle("mag-on", magnetOn);
+      const h = getHost(); if (h && h.onMagnetChange) h.onMagnetChange(magnetOn);
+      if (qOpen && qMode === "chart") renderDrawer();
+    });
+    document.getElementById("vrLockBtn").addEventListener("click", e => {
+      lockOn = !lockOn; e.currentTarget.classList.toggle("lock-on", lockOn);
+      const h = getHost(); if (h && h.onLockChange) h.onLockChange(lockOn);
+      if (qOpen && qMode === "chart") renderDrawer();
+    });
+    document.getElementById("vrResetBtn").addEventListener("click", () => { const h = getHost(); if (h && h.resetView) h.resetView(); });
+
+    window.addEventListener("paste", e => {
+      if (!qOpen || qMode !== "screenshot" || !e.clipboardData) return;
+      const items = e.clipboardData.items || [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.startsWith("image/")) {
+          const f = items[i].getAsFile(); if (!f) continue;
+          const rd = new FileReader(); rd.onload = ev => { shotDataUrl = ev.target.result; shotMeta = `clipboard.png (${Math.round(f.size / 1024)} KB)`; renderDrawer(); };
+          rd.readAsDataURL(f); break;
+        }
+      }
+    });
+
+    window.__VELA_UI__ = {
+      refresh: () => { const d = getHostData(); if (d) loadPersistedForSym(d); if (qOpen) renderDrawer(); redrawHost(); },
+      syncTool: syncRailTool,
+      isMagnetOn: () => magnetOn,
+      isLocked: () => lockOn,
+      getAppliedStrategy: () => appliedStrat,
+      getExtraIndicators: () => ({ ...activeExtras }),
+      renderOverlays,
+      openMode: m => { qMode = m || "chart"; setDrawerOpen(true); },
+      snapOHLC: (bar, rawPx) => {
+        if (!magnetOn || !bar) return rawPx;
+        let best = rawPx, md = Infinity;
+        for (const v of [bar[1], bar[2], bar[3], bar[4]]) { const dd = Math.abs(v - rawPx); if (dd < md) { md = dd; best = v; } }
+        return best;
+      },
+    };
+    const d0 = getHostData(); if (d0) { loadPersistedForSym(d0); redrawHost(); }
+    renderMenu();
+  }
+
+  initVelaUI();
+})();
+
+</script>
+</body>
+</html>

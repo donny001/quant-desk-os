@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quant Desk OS — Open-Source NSE F&amp;O &amp; MCX Commodity Terminal</title>
+<meta name="description" content="Zero-dependency, open-source quantitative trading research terminal for 218 NSE F&O stocks & MCX commodities with live serverless quotes, RSS news, 3-agent synthesis, and a live 7-mode Quant Studio." />
+<style>
+  :root {
+    --bg:#06090f; --panel:#0c121b; --card:#111926; --card-hi:#162032;
+    --line:#1f2c3f; --line-hi:#31435d; --text:#eef3f9; --muted:#93a4bc; --dim:#5f7189;
+    --bull:#22c55e; --bear:#ef4444; --info:#38bdf8; --gold:#eab308; --warn:#f59e0b;
+    --font:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56,189,248,.14), transparent 65%), radial-gradient(ellipse 60% 45% at 85% 15%, rgba(234,179,8,.10), transparent 60%), var(--bg); color:var(--text); font-family:var(--font); line-height:1.5; min-height:100vh}
+  a{color:inherit;text-decoration:none}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .up{color:var(--bull)}.dn{color:var(--bear)}.gd{color:var(--gold)}.inf{color:var(--info)}.wn{color:var(--warn)}
+  .wrap{max-width:1160px;margin:0 auto;padding:24px 20px 44px}
+  nav{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:900;font-size:16px;letter-spacing:-.02em}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#eab308,#38bdf8);color:#060c14;display:grid;place-items:center;font-weight:900;font-size:13px}
+  .nav-links{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--line-hi);background:var(--card);color:var(--text);font-size:12.5px;font-weight:700;transition:.15s}
+  .btn:hover{border-color:var(--info);background:var(--card-hi);transform:translateY(-1px)}
+  .btn.gold{border-color:rgba(234,179,8,.55);background:rgba(234,179,8,.14);color:#fde047}
+  .btn.blue{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.14);color:#7dd3fc}
+
+  /* Live Cloud Strip */
+  .live-strip{margin:16px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:12px}
+  .ls-items{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .ls-chip{background:var(--card);border:1px solid var(--line);padding:4px 9px;border-radius:7px;font-size:11.5px}
+  .agent-banner{margin:10px 0 0;background:linear-gradient(90deg, rgba(56,189,248,.09), rgba(234,179,8,.07));border:1px solid rgba(56,189,248,.35);border-radius:12px;padding:11px 14px;font-size:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+
+  .hero{padding:36px 0 24px;text-align:center}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid rgba(34,197,94,.4);background:rgba(34,197,94,.11);color:#4ade80;margin-bottom:14px}
+  h1{font-size:clamp(28px,5vw,48px);font-weight:900;letter-spacing:-.035em;line-height:1.08;max-width:860px;margin:0 auto 12px}
+  h1 span{background:linear-gradient(90deg,#fde047,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:15px;color:var(--muted);max-width:720px;margin:0 auto 22px}
+  .hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:26px 0}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:left}
+  .stat .v{font-family:var(--mono);font-size:21px;font-weight:800;color:var(--text)}
+  .stat .k{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin:18px 0 26px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;display:flex;flex-direction:column;gap:12px;transition:.16s}
+  .card:hover{border-color:var(--line-hi);transform:translateY(-2px);background:var(--card)}
+  .card.feat-blue{border-color:rgba(56,189,248,.42)}
+  .card.feat-gold{border-color:rgba(234,179,8,.42)}
+  .card h2{font-size:19px;font-weight:800;letter-spacing:-.02em}
+  .card p{font-size:13px;color:var(--muted)}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(147,164,188,.1);color:var(--muted);border:1px solid var(--line)}
+  .card .cta{margin-top:auto;padding-top:6px}
+
+  .mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0 26px}
+  .mcard{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px 14px;transition:.14s}
+  .mcard:hover{border-color:var(--info);background:var(--card)}
+  .mcard strong{display:block;font-size:13px;margin-bottom:3px}
+  .mcard span{font-size:11.5px;color:var(--muted)}
+
+  .sec-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:22px 0 8px}
+  .disc{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);border-radius:11px;padding:12px 15px;font-size:12px;color:#fde68a;line-height:1.45}
+  footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand"><div class="logo">QD</div><span>Quant Desk OS</span></div>
+    <div class="nav-links">
+      <a class="btn blue" href="/equity">Equity Desk 7.5</a>
+      <a class="btn gold" href="/commodity">Commodity Desk 1.1</a>
+      <a class="btn" href="https://github.com/donny001/quant-desk-os" target="_blank" rel="noopener">★ Star on GitHub</a>
+    </div>
+  </nav>
+
+  <!-- Live Serverless Quotes & 3-Agent Synthesis -->
+  <div class="live-strip">
+    <div class="ls-items" id="liveTicker"><span class="muted">Connecting to live Netlify backend (<code>/api/live</code>)…</span></div>
+    <span class="mono inf" id="liveClock" style="font-size:11px">● SYNCING</span>
+  </div>
+  <div class="agent-banner" id="agentBanner">
+    <div><strong class="inf">1. Research Agent</strong><div class="muted" id="agRes">Loading live macro synthesis…</div></div>
+    <div><strong class="wn">2. Analysis &amp; Risk Agent</strong><div class="muted" id="agAna">Checking live regime &amp; sizing gate…</div></div>
+    <div><strong class="up">3. Chart Quant Studio</strong><div class="muted">Live 7-mode engine ready inside both terminals (0 credits).</div></div>
+  </div>
+
+  <section class="hero">
+    <div class="pill" id="backendPill">● Live Serverless Backend · Zero Paid APIs · MIT Open Source</div>
+    <h1>Institutional <span>Quant Research Terminal</span> for Equities &amp; Commodities</h1>
+    <p class="sub">Two fast, connected terminals covering <strong>218 NSE F&amp;O stocks</strong> and <strong>MCX global commodity benchmarks</strong> — powered by live <code>/api/live</code> quotes, live <code>/api/news</code> RSS feeds, live <code>/api/agents</code> synthesis, TradingView-style charts, and the <strong>7-mode ✦ Quant Studio</strong>.</p>
+    <div class="hero-cta">
+      <a class="btn blue" href="/equity">Launch Equity Desk OS 7.5 →</a>
+      <a class="btn gold" href="/commodity">Launch MCX Commodity Desk 1.1 →</a>
+      <a class="btn" href="/Desk_OS_Master_Research.xlsx" download>⬇ Master Excel (.xlsx)</a>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><div class="v">218</div><div class="k">NSE F&amp;O stocks analyzed</div></div>
+    <div class="stat"><div class="v">72.6%</div><div class="k">Hist. V2 6-check win rate (n=1,269)</div></div>
+    <div class="stat"><div class="v">4 APIs</div><div class="k">Live Netlify Functions (quotes, news, agents)</div></div>
+    <div class="stat"><div class="v">7 Modes</div><div class="k">Live ✦ Quant Studio in-browser</div></div>
+    <div class="stat"><div class="v">14×</div><div class="k">Causal IS/OOS loop sweep per symbol</div></div>
+  </div>
+
+  <div class="sec-title">Live Connected Terminals</div>
+  <div class="grid">
+    <div class="card feat-blue">
+      <div class="tags"><span class="tag" style="color:#7dd3fc;border-color:rgba(56,189,248,.4)">Equity Desk OS 7.5</span><span class="tag">218 NSE F&amp;O</span><span class="tag">Live Agents</span></div>
+      <h2>NSE F&amp;O &amp; Bullion Pro Terminal</h2>
+      <p>3-column terminal with live 20s quote polling, live Google News RSS marquee, live 3-Agent Desk synthesis, Top-5 V2 6-check cards, OI buildup, delivery %, live risk sizer, and MAE/MFE stop calibration.</p>
+      <div class="cta"><a class="btn blue" href="/equity">Open Equity Desk 7.5 →</a></div>
+    </div>
+    <div class="card feat-gold">
+      <div class="tags"><span class="tag" style="color:#fde047;border-color:rgba(234,179,8,.4)">MCX Commodity Desk 1.1</span><span class="tag">Gold · Silver · Crude</span><span class="tag">CBIC 15% Parity</span></div>
+      <h2>Global &amp; MCX Commodity Terminal</h2>
+      <p>Live Gold, Silver, WTI/Brent Crude, Natural Gas, Copper &amp; DXY with live CBIC 15% ex-GST landed INR parity, Gold/Silver ratio, live commodity news marquee, lot-multiplier sizer, and LuxAlgo edge stats.</p>
+      <div class="cta"><a class="btn gold" href="/commodity">Open Commodity Desk 1.1 →</a></div>
+    </div>
+  </div>
+
+  <div class="sec-title">Interactive Isometric Hairline Figures &amp; Quant Artifacts</div>
+  <div class="mini-grid">
+    <a class="mcard" href="/hairline-risk-scale.html"><strong>Risk-Scale ↗</strong><span>Interactive isometric balance beam visualizing 0.5% risk sizing &amp; payoff asymmetry.</span></a>
+    <a class="mcard" href="/hairline-vol-cone.html"><strong>Vol-Cone ↗</strong><span>Interactive 80% 10-day volatility cone showing realistic price dispersion bounds.</span></a>
+    <a class="mcard" href="/hairline-regime-gate.html"><strong>Regime-Gate ↗</strong><span>Adaptive macro gate demonstrating 2026 decay honesty &amp; Quarter-Kelly throttling.</span></a>
+    <a class="mcard" href="/Desk_OS_Master_Research.xlsx" download><strong>Master Workbook (.xlsx) ⬇</strong><span>7-sheet institutional Excel workbook: Top 5, All 218 F&amp;O, MCX Bullion, Quant Proof &amp; Meta/MAE.</span></a>
+  </div>
+
+  <div class="disc">
+    <strong>Educational Research Only — Not Investment Advice:</strong> Quant Desk OS is open-source research and visualization software built strictly without order execution. It is NOT SEBI-registered advice. Historical metrics are reported transparently including 2026 V2 decay (<code>59.5% win, PF 0.96</code>) and survivorship-bias haircuts. Futures and commodity losses can exceed margin posted.
+  </div>
+
+  <footer>
+    <span>Built with zero external dependencies · MIT License</span>
+    <span><a href="https://github.com/donny001/quant-desk-os" target="_blank" rel="noopener">github.com/donny001/quant-desk-os</a></span>
+  </footer>
+</div>
+<script>
+const fmtP = n => (n>0?"+":"")+Number(n||0).toFixed(2)+"%";
+const sgn = n => n>0?"up":(n<0?"dn":"muted");
+async function syncPortal() {
+  try {
+    const r = await fetch("/api/live?sym=NIFTY");
+    if (!r.ok) throw new Error("live err");
+    const d = await r.json();
+    const q = d.quotes || {}, pr = d.parity || {};
+    document.getElementById("liveClock").textContent = "● " + (d.clock?.ist || "LIVE");
+    document.getElementById("liveTicker").innerHTML = [
+      q.NIFTY ? `NIFTY <strong class="mono">${q.NIFTY.price.toLocaleString("en-IN")}</strong> <span class="${sgn(q.NIFTY.chg_pct)}">${fmtP(q.NIFTY.chg_pct)}</span>` : "",
+      q.VIX ? `VIX <strong class="mono">${q.VIX.price}</strong>` : "",
+      q.GOLD ? `GOLD <strong class="gd mono">$${q.GOLD.price.toFixed(0)}</strong> (₹${Math.round(pr.gold_10g||0).toLocaleString("en-IN")})` : "",
+      q.SILVER ? `SILVER <strong class="inf mono">$${q.SILVER.price.toFixed(2)}</strong>` : "",
+      `GSR <strong class="mono">${pr.gsr||"—"}</strong>`,
+      q.USDINR ? `USD/INR <strong class="mono">${q.USDINR.price}</strong>` : "",
+    ].filter(Boolean).map(h => `<div class="ls-chip">${h}</div>`).join("");
+  } catch {
+    document.getElementById("liveClock").textContent = "OFFLINE SNAPSHOT";
+  }
+  try {
+    const r2 = await fetch("/api/agents");
+    if (r2.ok) {
+      const a = await r2.json();
+      document.getElementById("agRes").textContent = (a.research?.verdict || "") + " — " + ((a.research?.findings || [])[0] || "");
+      document.getElementById("agAna").textContent = (a.analysis?.verdict || "") + " — " + ((a.analysis?.findings || [])[1] || "");
+    }
+  } catch {}
+}
+syncPortal();
+setInterval(syncPortal, 30000);
+</script>
+</body>
+</html>

@@ -500,13 +500,14 @@ document.getElementById("tickerStrip").innerHTML = [
   `USD/INR <strong class="mono">${cm.usd_inr.toFixed(2)}</strong>`,
 ].map(h => `<div class="tk">${h}</div>`).join("");
 
-const isLiveServer = ["127.0.0.1","localhost"].includes(location.hostname);
+const isLocalServer = ["127.0.0.1","localhost"].includes(location.hostname);
+const isLiveServer = location.protocol.startsWith("http");
 const FEATURED = [...SCAN.top5_syms, "GOLD", "SILVER", "LAURUSLABS", "DLF"];
 let activeSym = SCAN.top5_syms[0];
-if (!isLiveServer) {
-  document.getElementById("btnExcel").setAttribute("href", "Desk_OS_Master_Research.xlsx");
-} else {
+if (isLocalServer) {
   const mcxL = document.getElementById("mcxDeskLink"); if (mcxL) mcxL.setAttribute("href", "http://127.0.0.1:8835/");
+} else {
+  document.getElementById("btnExcel").setAttribute("href", "Desk_OS_Master_Research.xlsx");
 }
 
 document.getElementById("alertBar").innerHTML = `
@@ -520,11 +521,21 @@ if (isLiveServer) {
   fetch("/api/health").then(r => r.json()).then(h => {
     const p = document.getElementById("mlConnPill");
     if (h.connectors?.market_lab_8810) { p.textContent = "● Market Lab :8810 LIVE"; p.className = "pill p-bull"; }
+    else if (h.mode === "NETLIFY_SERVERLESS") { p.textContent = "● Cloud Live Agents ON"; p.className = "pill p-bull"; }
     else { p.textContent = "Lab :8810 Fallback"; p.className = "pill p-mute"; }
+  }).catch(() => {});
+  fetch("/api/agents").then(r => r.ok ? r.json() : null).then(a => {
+    if (!a || !a.research) return;
+    const box = document.getElementById("agBox");
+    if (box) box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;font-size:12px">
+      <div class="verdict-card"><strong class="inf">1. ${esc(a.research.name)}</strong><div class="muted" style="margin-bottom:5px">${esc(a.research.verdict)}</div><ul style="padding-left:16px">${(a.research.findings||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+      <div class="verdict-card"><strong class="wn">2. ${esc(a.analysis.name)}</strong><div class="muted" style="margin-bottom:5px">${esc(a.analysis.verdict)}</div><ul style="padding-left:16px">${(a.analysis.findings||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+      <div class="verdict-card"><strong class="up">3. ${esc(a.chart.name)}</strong><div class="muted" style="margin-bottom:5px">${esc(a.chart.verdict)}</div><p>${esc(a.chart.disclaimer)}</p></div>
+    </div>`;
   }).catch(() => {});
 } else {
   const p = document.getElementById("mlConnPill");
-  if (p) { p.textContent = "● Static Web Demo · Live Quant ON"; p.className = "pill p-bull"; }
+  if (p) { p.textContent = "Offline EOD Snapshot"; p.className = "pill p-mute"; }
 }
 
 function renderPickStrip() {
@@ -594,16 +605,16 @@ async function loadNews(sym) {
   } catch (_) {}
 }
 
-let sse = null, newsTimer = null;
+let sse = null, newsTimer = null, livePollTimer = null;
 function applyLiveBundle(b) {
   if (b.clocks) {
     document.getElementById("liveClock").textContent = b.clocks.ist_time;
     const sb = document.getElementById("streamBadge");
     if (b.clocks.nse_open || b.clocks.mcx_open) {
-      sb.textContent = b.clocks.nse_open ? "● NSE+MCX LIVE" : "● MCX LIVE";
+      sb.textContent = isLocalServer ? (b.clocks.nse_open ? "● NSE+MCX LIVE" : "● MCX LIVE") : (b.clocks.nse_open ? "● LIVE CLOUD" : "● MCX LIVE CLOUD");
       sb.className = "pill p-bull";
     } else {
-      sb.textContent = "● STREAMING (MKT CLOSED)";
+      sb.textContent = isLocalServer ? "● STREAMING (MKT CLOSED)" : "● LIVE BENCH (CLOUD)";
       sb.className = "pill p-info";
     }
   }
@@ -639,12 +650,18 @@ function connectStream(sym) {
     return;
   }
   if (sse) { sse.close(); sse = null; }
-  sse = new EventSource(`/api/stream?sym=${encodeURIComponent(sym)}`);
-  sse.onmessage = ev => { try { applyLiveBundle(JSON.parse(ev.data)); } catch (_) {} };
-  sse.onerror = () => {
-    const sb = document.getElementById("streamBadge");
-    sb.textContent = "RECONNECTING…"; sb.className = "pill p-warn";
-  };
+  if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; }
+  if (isLocalServer) {
+    sse = new EventSource(`/api/stream?sym=${encodeURIComponent(sym)}`);
+    sse.onmessage = ev => { try { applyLiveBundle(JSON.parse(ev.data)); } catch (_) {} };
+    sse.onerror = () => {
+      const sb = document.getElementById("streamBadge");
+      sb.textContent = "RECONNECTING…"; sb.className = "pill p-warn";
+    };
+  } else {
+    refreshLiveQuote(sym);
+    livePollTimer = setInterval(() => refreshLiveQuote(activeSym), 20000);
+  }
   if (newsTimer) clearInterval(newsTimer);
   newsTimer = setInterval(() => loadNews(activeSym), 300000); // auto-refresh news every 5 min
 }

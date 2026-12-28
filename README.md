@@ -20,8 +20,14 @@
 Most free retail trading dashboards either hide their assumptions, force fake "BUY NOW" signals, or lock basic backtesting behind paid credits. **Quant Desk OS** combines institutional risk-first design with complete transparency:
 
 - **Two Dedicated Terminals:**
-  - **Equity Desk OS 7.5** (`/equity`) — 218 NSE F&amp;O stocks, OI buildup, delivery %, Top-5 V2 6-check cards, López de Prado meta-labeling &amp; MAE/MFE stop calibration, verified news marquee, and live position sizer (`0.5%` Simons default).
-  - **MCX Commodity Desk 1.1** (`/commodity`) — Gold, Silver, WTI/Brent Crude, Natural Gas, Copper &amp; DXY with CBIC 15% ex-GST landed INR parity, Gold/Silver ratio, lot-multiplier sizer, and tender-week alerts.
+  - **Equity Desk OS 7.5** (`/equity`) — 218 NSE F&amp;O stocks, OI buildup, delivery %, Top-5 V2 6-check cards, López de Prado meta-labeling &amp; MAE/MFE stop calibration, live Google News RSS marquee, live 3-Agent Desk synthesis, and live position sizer (`0.5%` Simons default).
+  - **MCX Commodity Desk 1.1** (`/commodity`) — Gold, Silver, WTI/Brent Crude, Natural Gas, Copper &amp; DXY with live CBIC 15% ex-GST landed INR parity, Gold/Silver ratio, lot-multiplier sizer, live news marquee, and tender-week alerts.
+- **Live Cloud Backend (Netlify Serverless Functions, 0 paid APIs):**
+  - `/api/live` — Live Yahoo Finance quotes (13 benchmarks + active NSE stock) + CBIC 15% Gold/Silver parity + IST market clocks + live Expert Analysis card (auto-polls every 20s).
+  - `/api/news` — Live Google News RSS proxy (bypasses CORS) with bullish/bearish keyword tilt, cached 5 min at Edge.
+  - `/api/agents` — Live 3-Agent synthesis (`RESEARCH`, `ANALYSIS`, `CHART`) combining live macro quotes &amp; news tilt.
+  - `/api/health` — Live function &amp; clock health endpoint.
+  - `.github/workflows/daily-refresh.yml` — Free weekday cron refreshing `public/live_snapshot.json` at 4:00 PM IST.
 - **TradingView-Style Canvas Charting (Vanilla JS, 0 CDNs):**
   - Candles / Hollow / Line / Area, crosshair with floating **price &amp; date pills**, wheel zoom, drag pan, Trendline, Fibonacci retracement, Horizontal Level, Measure/Ruler, **OHLC Magnet snap**, Draw Lock, and persistent `localStorage` drawings.
   - Sub-panes: **Volume**, **RSI(14)**, **RSI(2)**, and **MACD(12,26,9)**.
@@ -77,7 +83,7 @@ python3 desk_server.py          # → http://127.0.0.1:8830/
 python3 commodity_server.py     # → http://127.0.0.1:8835/
 ```
 
-On `localhost` / `127.0.0.1`, both terminals automatically enable live SSE quote streaming and cached RSS news proxies. On static hosting (Netlify), they cleanly switch to interactive EOD snapshot mode while keeping 100% of the charts, drawing tools, and `✦ Quant` engine live in-browser.
+On `localhost` / `127.0.0.1`, both terminals automatically use local 15s SSE quote streaming and SQLite-cached RSS news. On **Netlify**, they automatically connect to the deployed `/api/live`, `/api/news`, `/api/agents`, and `/api/health` serverless functions — zero PC required — while keeping 100% of the charts, drawing tools, and `✦ Quant` engine live in-browser.
 
 ---
 

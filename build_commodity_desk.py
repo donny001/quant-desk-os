@@ -298,9 +298,13 @@ __VELA_CSS__
 <footer>Educational commodity research only — NOT SEBI-registered advice. Commodity futures losses can exceed margin posted. Data: Yahoo Global Futures (GC=F, SI=F, CL=F, BZ=F, NG=F, HG=F, DX-Y.NYB, INR=X, ^TNX) + CBIC 15% ex-GST parity + Live Google News RSS.</footer>
 <script>
 const D = __DATA__;
-const ITEMS = D.items, PR = D.parity, IS_LIVE = ["127.0.0.1","localhost"].includes(location.hostname);
-if (IS_LIVE) { const eqL = document.getElementById("eqDeskLink"); if (eqL) eqL.setAttribute("href", "http://127.0.0.1:8830/"); }
-else { const sb0 = document.getElementById("sseBadge"); if (sb0) { sb0.textContent = "LIVE QUANT · EOD SNAP"; sb0.className = "pill p-bull"; } }
+const ITEMS = D.items, PR = D.parity;
+const IS_LOCAL = ["127.0.0.1","localhost"].includes(location.hostname);
+const IS_LIVE = location.protocol.startsWith("http");
+let pollTimer = null;
+if (IS_LOCAL) { const eqL = document.getElementById("eqDeskLink"); if (eqL) eqL.setAttribute("href", "http://127.0.0.1:8830/"); }
+else if (IS_LIVE) { const sb0 = document.getElementById("sseBadge"); if (sb0) { sb0.textContent = "CONNECTING LIVE…"; sb0.className = "pill p-info"; } }
+else { const sb0 = document.getElementById("sseBadge"); if (sb0) { sb0.textContent = "OFFLINE SNAP"; sb0.className = "pill p-mute"; } }
 const ORDER = ["GOLD","SILVER","CRUDEOIL","NATURALGAS","COPPER","DXY"];
 let active = "GOLD", ct = "candles", sub = "vol", tool = "cross", vs = 0, vc = 65, drag = false, dx0 = 0, vs0 = 0, pPt = null, mp = null, geo = null;
 const ov = { ema9:true, ema20:true, sma50:true, bb:false, sr:true, plan:true, cone:true };
@@ -487,11 +491,30 @@ window.__VELA_HOST__ = {
 };
 document.getElementById("hdrQuantBtn").addEventListener("click",()=>window.__VELA_UI__&&window.__VELA_UI__.openMode("chart"));
 
+function applyLiveTick(b) {
+  if (!b) return;
+  if (b.clock) {
+    document.getElementById("clkTxt").textContent = b.clock.ist;
+    const sb = document.getElementById("sseBadge");
+    sb.textContent = IS_LOCAL ? b.clock.gate : (b.clock.mcx_open ? "● MCX LIVE (CLOUD)" : "● LIVE BENCH (CLOUD)");
+    sb.className = "pill " + (b.clock.mcx_open ? "p-bull" : "p-info");
+  }
+  if (b.quotes && b.parity) renderTicker(b.quotes, b.parity);
+}
+async function pollCloud(sym) {
+  try { const r = await fetch(`/api/live?sym=${sym}`); if (r.ok) applyLiveTick(await r.json()); } catch(_){}
+}
 function connect(sym) {
   if (!IS_LIVE) return;
-  if (sse) sse.close();
-  sse = new EventSource(`/api/stream?sym=${sym}`);
-  sse.onmessage = ev => { try { const b=JSON.parse(ev.data); document.getElementById("clkTxt").textContent=b.clock.ist; const sb=document.getElementById("sseBadge"); sb.textContent=b.clock.gate; sb.className="pill "+(b.clock.mcx_open?"p-bull":"p-info"); renderTicker(b.quotes,b.parity); } catch(_){} };
+  if (sse) { sse.close(); sse = null; }
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (IS_LOCAL) {
+    sse = new EventSource(`/api/stream?sym=${sym}`);
+    sse.onmessage = ev => { try { applyLiveTick(JSON.parse(ev.data)); } catch(_){} };
+  } else {
+    pollCloud(sym);
+    pollTimer = setInterval(() => pollCloud(active), 20000);
+  }
 }
 function sel(sym) { active=sym; draws=ldD(sym); vc=65; vs=Math.max(0,ITEMS[sym].bars.length-vc); renderPicks(); renderRight(); loadNews(sym); connect(sym); if(window.__VELA_UI__) window.__VELA_UI__.refresh(); requestAnimationFrame(draw); }
 sel("GOLD");

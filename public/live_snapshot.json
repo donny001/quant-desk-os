@@ -1,0 +1,62 @@
+{
+  "updated_utc": "2026-12-28T08:16:21.823191+00:00",
+  "quotes": {
+    "NIFTY": {
+      "price": 25310.9,
+      "chg_pct": 0.12
+    },
+    "BANKNIFTY": {
+      "price": 63192.25,
+      "chg_pct": 0.34
+    },
+    "VIX": {
+      "price": 13.15,
+      "chg_pct": 3.89
+    },
+    "GOLD": {
+      "price": 3609.9,
+      "chg_pct": -1.01
+    },
+    "SILVER": {
+      "price": 41.93,
+      "chg_pct": -1.16
+    },
+    "CRUDEOIL": {
+      "price": 81.06,
+      "chg_pct": 0.16
+    },
+    "BRENT": {
+      "price": 88.3,
+      "chg_pct": -2.75
+    },
+    "NATURALGAS": {
+      "price": 2.896,
+      "chg_pct": -15.91
+    },
+    "COPPER": {
+      "price": 5.468,
+      "chg_pct": 0.25
+    },
+    "DXY": {
+      "price": 106.41,
+      "chg_pct": 0.33
+    },
+    "USDINR": {
+      "price": 93.5,
+      "chg_pct": 0.7
+    },
+    "US10Y": {
+      "price": 5.028,
+      "chg_pct": 0.0
+    },
+    "BTC": {
+      "price": 47933.26,
+      "chg_pct": -2.65
+    }
+  },
+  "parity": {
+    "gold_10g": 124794.57,
+    "silver_1kg": 144952.39,
+    "gsr": 86.09
+  }
+}

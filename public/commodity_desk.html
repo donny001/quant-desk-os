@@ -251,8 +251,11 @@
   }
   html, body {
     background: var(--bg) !important; color: var(--text) !important;
-    transition: background-color .36s cubic-bezier(.22,1,.36,1), color .28s ease;
+    transition: background-color .18s cubic-bezier(.22,1,.36,1), color .18s ease;
     -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  }
+  .box, .pcard, .ncard, .verdict-card, header, .v-rail, .q-drawer, .q-head, .q-foot, .q-card {
+    transition: background-color .18s cubic-bezier(.22,1,.36,1), border-color .18s ease, color .18s ease, transform .22s cubic-bezier(.22,1,.36,1), box-shadow .24s ease;
   }
   body::before {
     content: ""; position: fixed; inset: 0; z-index: 999; pointer-events: none; opacity: 0.04;
@@ -282,8 +285,8 @@
   }
   html[data-theme="obsidian"] h1 { font-weight: 600; letter-spacing: -0.035em; }
 
-  /* Theme Switcher Dots inside right rail */
-  .vr-themes { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 7px; padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.2); width: 28px; }
+  /* Theme Switcher Dots inside right rail (positioned below Reset, clear of bottom badge) */
+  .vr-themes { margin-top: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,0.22); width: 28px; }
   .vr-tdot {
     width: 18px; height: 18px; border-radius: 50%; cursor: pointer; padding: 0;
     border: 1.5px solid rgba(255,255,255,0.35);

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Equity Desk OS 7.5 — Guide | Jim Simons' Quant OS</title>
+<meta name="description" content="Complete guide to Equity Desk OS 7.5: what it is, how the 218-stock NSE F&O pipeline works, what every metric tells you, and every data source and resource used." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M4 17l5-6 4 3 7-8' stroke='white' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='6' r='2' fill='white'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+<style>
+  html, body { background: #000000 !important; color: #ffffff; }
+  :root {
+    --bg:#000; --surface:rgba(255,255,255,.035); --surface-hi:rgba(255,255,255,.068);
+    --text:#fff; --muted:#9a9a9a; --dim:#6f6f6f; --border:rgba(255,255,255,.15); --border-soft:rgba(255,255,255,.10);
+    --up:#4ade80; --dn:#f87171; --warn:#fbbf24;
+    --sans:"Inter",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --serif:"Instrument Serif","Times New Roman",Times,serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --px:clamp(18px,4vw,56px);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;overflow-x:clip}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.58;overflow-x:clip;position:relative}
+  a{color:inherit;text-decoration:none}
+  ::selection{background:rgba(255,255,255,.22);color:#fff}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.up{color:var(--up)}.dn{color:var(--dn)}.wn{color:var(--warn)}.muted{color:var(--muted)}
+  .grain{position:fixed;inset:0;z-index:100;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  .header{position:sticky;top:0;z-index:60;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:18px var(--px);background:rgba(0,0,0,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border-soft)}
+  .logo{display:inline-flex;align-items:center;gap:9px;justify-self:start;font-size:15px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
+  .logo svg{width:20px;height:20px}.logo span.sub{font-weight:400;color:var(--muted)}
+  .nav{display:flex;gap:7px;justify-self:center;flex-wrap:wrap;justify-content:center}
+  .nav-pill{display:inline-flex;align-items:center;height:36px;padding:0 15px;border-radius:7px;border:1px solid rgba(198,198,198,.38);background:linear-gradient(105deg,rgba(12,12,12,.9),rgba(42,42,42,.6));font-size:13px;color:#e5e5e5;white-space:nowrap;transition:.25s ease}
+  .nav-pill:hover,.nav-pill.active{border-color:rgba(255,255,255,.8);color:#fff;box-shadow:0 0 16px rgba(200,210,230,.16)}
+  .hdr-cta{justify-self:end}
+  .btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 18px;border-radius:6px;font-size:13.5px;font-weight:500;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;transition:.3s ease}
+  .btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.42) 48%,transparent 76%);transform:translateX(-130%);transition:transform .6s ease}
+  .btn:hover::after{transform:translateX(130%)}
+  .btn-solid{background:linear-gradient(180deg,#fff,#e7e7e7 48%,#cfcfcf);color:#0d0d0d;border:1px solid #fff;box-shadow:inset 0 1px 0 #fff}
+  .btn-solid:hover{box-shadow:inset 0 1px 0 #fff,0 0 22px rgba(186,208,255,.35)}
+  .btn-ghost{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(0,0,0,.45));color:#fff;border:1px solid rgba(198,198,198,.48)}
+  .btn-ghost:hover{border-color:rgba(255,255,255,.85)}
+
+  .wrap{max-width:1120px;margin:0 auto;padding:0 var(--px)}
+  .hero{padding:76px 0 58px;border-bottom:1px solid var(--border-soft);position:relative;background:radial-gradient(ellipse 70% 55% at 50% 0%,rgba(255,255,255,.06),transparent 70%)}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:5px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(90deg,#525252,#1d1d1d 55%,#090909);font-size:12px;color:#eee;margin-bottom:22px}
+  h1{font-size:clamp(34px,5vw,64px);font-weight:500;letter-spacing:-.045em;line-height:1.05;max-width:900px;margin-bottom:18px}
+  h1 em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--muted);font-size:1.1em}
+  .lede{max-width:650px;color:var(--muted);font-size:clamp(15px,1.2vw,17.5px);line-height:1.6}
+  .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+
+  section{padding:66px 0;border-bottom:1px solid var(--border-soft)}
+  .eye{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.2em;color:var(--muted);margin-bottom:16px}
+  .eye::before{content:"";width:26px;height:1px;background:rgba(255,255,255,.35)}
+  h2{font-size:clamp(26px,3.4vw,42px);font-weight:500;letter-spacing:-.04em;line-height:1.08;margin-bottom:14px}
+  h2 em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--muted);font-size:1.08em}
+  .sec-sub{max-width:600px;color:var(--muted);font-size:14.5px;margin-bottom:32px}
+
+  .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .card{background:var(--surface);border:1px solid var(--border-soft);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px;transition:.22s ease}
+  .card:hover{border-color:rgba(255,255,255,.26);background:var(--surface-hi)}
+  .card .num{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+  .card h3{font-size:17px;font-weight:500;letter-spacing:-.02em}
+  .card p,.card li{font-size:13.2px;color:var(--muted);line-height:1.55}
+  .card ul{padding-left:16px;display:grid;gap:5px}
+
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--border-soft);border-radius:16px;background:var(--surface)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:12px 15px;border-bottom:1px solid var(--border-soft);text-align:left;vertical-align:top}
+  th{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);font-weight:500;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  code{font-family:var(--mono);font-size:12px;color:#e5e5e5;background:rgba(255,255,255,.07);padding:1px 6px;border-radius:5px}
+
+  .callout{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.035);border-radius:14px;padding:18px 20px;font-size:13px;color:var(--muted);margin-top:20px}
+  .callout strong{color:#fff}
+
+  .site-foot{max-width:1120px;margin:0 auto;padding:28px var(--px) max(72px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--dim)}
+
+  .appear{opacity:1;animation:inSoft .95s cubic-bezier(.16,1,.3,1) var(--d,.08s) both}
+  @keyframes inSoft{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @media(max-width:900px){.header{grid-template-columns:1fr auto}.nav{display:none}.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body style="background:#000;color:#fff">
+<div class="grain" aria-hidden="true"></div>
+
+<header class="header">
+  <a class="logo" href="/">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 7-8"/><circle cx="19" cy="6" r="2" fill="currentColor" stroke="none"/></svg>
+    <span>Jim Simons' Quant<span class="sub"> OS</span></span>
+  </a>
+  <nav class="nav" aria-label="Guide navigation">
+    <a class="nav-pill" href="/">Home</a>
+    <a class="nav-pill active" href="/equity-guide">Equity Guide</a>
+    <a class="nav-pill" href="/commodity-guide">Commodity Guide</a>
+    <a class="nav-pill" href="/#benchmarks">Benchmarks</a>
+  </nav>
+  <a class="btn btn-solid hdr-cta" href="/equity">Open Equity Desk →</a>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap appear" style="--d:.06s">
+      <div class="badge">Dashboard Guide 01 · Equity Desk OS 7.5</div>
+      <h1>NSE F&amp;O research, <em>explained honestly.</em></h1>
+      <p class="lede">A complete walkthrough of <strong>Equity Desk OS 7.5</strong> — what it is, how the 218-stock quantitative pipeline works, what every chart level and signal tells you, and every verified resource powering it.</p>
+      <div class="hero-actions">
+        <a class="btn btn-solid" href="/equity">Launch Equity Desk 7.5 →</a>
+        <a class="btn btn-ghost" href="/commodity-guide">Read MCX Commodity Guide</a>
+        <a class="btn btn-ghost" href="/Desk_OS_Master_Research.xlsx" download>⬇ Master Excel (.xlsx)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 01 What It Is -->
+  <section>
+    <div class="wrap">
+      <div class="eye">01 — What It Is</div>
+      <h2>A 3-column institutional terminal, <em>without the hype.</em></h2>
+      <p class="sec-sub">Equity Desk OS 7.5 screens all 218 NSE F&amp;O stocks alongside MCX Gold &amp; Silver benchmarks in one zero-CDN browser terminal — built strictly for research, risk sizing, and paper-trade discipline (never order placement).</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="num">Left Rail</span>
+          <h3>Verified Live News</h3>
+          <p>Auto-fetches Google News RSS headlines (ET, BS, Moneycontrol, Mint, Reuters) on every stock click via <code>/api/news</code>, scrolls the newest items in a smooth marquee, and pulses the <strong>Most Recent Update</strong>.</p>
+        </article>
+        <article class="card">
+          <span class="num">Center Workspace</span>
+          <h3>TradingView-Style Chart</h3>
+          <p>Candles, Hollow, Line, Area, crosshair with floating price &amp; date pills, wheel zoom, drag pan, Trendline, Fib, Level, Ruler, OHLC Magnet snap, and sub-panes (Vol, RSI14, RSI2, MACD) — plus the 7-mode <strong>✦ Quant Studio</strong>.</p>
+        </article>
+        <article class="card">
+          <span class="num">Right Rail</span>
+          <h3>Decision &amp; Risk Desk</h3>
+          <p>Human-first verdict, 6-check dial, OI buildup &amp; delivery %, live Expert Analysis card, and position sizer defaulting to the Simons-style <strong>0.5% risk budget</strong> (hard cap 1.5% / ₹1,500 on ₹1L reference capital).</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 How It Works -->
+  <section>
+    <div class="wrap">
+      <div class="eye">02 — How It Works</div>
+      <h2>From raw market data to <em>causal signals.</em></h2>
+      <p class="sec-sub">Every number follows strict zero-look-ahead rules: signals computed at day <code>t</code> close enter strictly at day <code>t+1</code> open, deducting <code>0.20%</code> round-trip equity costs.</p>
+      <div class="grid-4">
+        <article class="card">
+          <span class="num">Step 01</span>
+          <h3>Ingest &amp; Validate</h3>
+          <p>Loads official NSE UDiFF F&amp;O bhavcopy, delivery %, F&amp;O ban list, and 5-year daily bars (218 stocks, 0 missing, verified 0.00% diff vs Market Lab 1d bars).</p>
+        </article>
+        <article class="card">
+          <span class="num">Step 02</span>
+          <h3>V2 6-Check Filter</h3>
+          <p>Stock &gt; 200 DMA, stock RSI(2) &lt; 10, NIFTY &gt; 200 DMA, NIFTY RSI(2) &lt; 30, 12M momentum top half, and ATR% volatility top half.</p>
+        </article>
+        <article class="card">
+          <span class="num">Step 03</span>
+          <h3>Meta-Label &amp; Risk Gate</h3>
+          <p>Embargoed logistic probability gate (<code>exit &lt; entry</code>), MAE/MFE stop calibration (3-ATR vs 2-ATR), earnings blackout check, and <code>0.25×</code> Quarter-Kelly throttle.</p>
+        </article>
+        <article class="card">
+          <span class="num">Step 04</span>
+          <h3>Live Sync &amp; Quant Loop</h3>
+          <p>On Netlify, <code>/api/live</code> polls quotes every 20s, <code>/api/news</code> updates every 5 min, and <code>/api/agents</code> synthesizes live macro context. Inside ✦ Quant, run live indicators, strategies &amp; 14-iter loops directly in-browser.</p>
+        </article>
+      </div>
+      <div class="callout">
+        <strong>Strict Separation of Research vs Execution:</strong> The Research agent finds candidates; the Risk Desk tries to say <em>no</em>. Because 2026 V2 performance decayed to <strong>59.5% win / PF 0.96</strong>, the automated Quarter-Kelly gate holds real-money allocation at <strong>0.00% (Paper Only until 50 closed forward trades)</strong>.
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 What It Tells The User -->
+  <section>
+    <div class="wrap">
+      <div class="eye">03 — What It Tells The User</div>
+      <h2>Every label translated into <em>plain decisions.</em></h2>
+      <p class="sec-sub">Instead of blind "BUY NOW" arrows, the terminal lays out exact probabilities, stop-loss risk in rupees, and reasons to skip a trade.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Panel / Metric</th><th>What It Measures</th><th>How to Read It</th></tr></thead>
+          <tbody>
+            <tr><td><strong>V2 6-Check Dial</strong></td><td>Six causal mean-reversion + trend + liquidity gates</td><td><code>6/6</code> = paper-trade candidate; <code>≤5/6</code> = wait or no trade. Banned stocks are always blocked.</td></tr>
+            <tr><td><strong>OI State &amp; ΔOI%</strong></td><td>Aggregate futures Open Interest vs price move</td><td><em>Long Buildup</em> = fresh buying; <em>Short Covering</em> = weaker rally; <em>Short Buildup</em> = bearish pressure.</td></tr>
+            <tr><td><strong>Delivery % &amp; Roll %</strong></td><td>Cash delivery volume share &amp; monthly rollover</td><td>Higher delivery (&gt;50%) suggests institutional accumulation rather than intraday churn.</td></tr>
+            <tr><td><strong>E / SL / T1 / T2</strong></td><td>Entry, Hard SL-L stop, 1.5R T1, 2.5R T2</td><td>MAE/MFE proof (n=1,269): 2-ATR stops out 5.2% of winners vs 2.0% at 3-ATR. Scale 60/20/20.</td></tr>
+            <tr><td><strong>80% 10d Vol Cone</strong></td><td>Historical daily std. dev. projected 10 sessions</td><td>Shows realistic price dispersion band — not a directional prediction.</td></tr>
+            <tr><td><strong>Live Position Sizer</strong></td><td>Capital × Risk% ÷ Stop Distance</td><td>Flags <code>CASH ONLY</code> whenever a single JAN-27 futures lot risks more than your ₹ cap.</td></tr>
+            <tr><td><strong>News Keyword Tilt</strong></td><td>Live headline bullish/bearish keyword count</td><td>Context indicator only — never a standalone entry signal or price guarantee.</td></tr>
+            <tr><td><strong>✦ Quant Studio</strong></td><td>7 interactive client-side tools on 65d OHLC bars</td><td>Apply Supertrend/Donchian/Keltner/VWAP, run 7 strategies, brainstorm prompts, 14× IS/OOS loop, Pine v6 linter &amp; screenshot prompt builder.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 Resources Used -->
+  <section style="border-bottom:0">
+    <div class="wrap">
+      <div class="eye">04 — Resources &amp; Stack Used</div>
+      <h2>Open data, zero secrets, <em>zero paid credits.</em></h2>
+      <p class="sec-sub">Every component is verifiable, read-only, and designed to run either free in the cloud (Netlify + GitHub Actions) or locally on your own machine.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Layer</th><th>Resource / Source</th><th>Where It Runs</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Historical Equity &amp; F&amp;O Data</strong></td><td>Official NSE UDiFF Bhavcopy, Delivery %, F&amp;O Ban List &amp; 5-yr daily bars (218 stocks)</td><td>Local pipeline (<code>run_desk.sh</code> → baked snapshot)</td></tr>
+            <tr><td><strong>Live Market Quotes</strong></td><td>Yahoo Finance Chart API (<code>^NSEI</code>, <code>^INDIAVIX</code>, <code>GC=F</code>, <code>SI=F</code>, <code>INR=X</code>, <code>SYM.NS</code>)</td><td>Netlify Function <code>/api/live</code> (15s Edge cache) &amp; local SSE</td></tr>
+            <tr><td><strong>Live News Intelligence</strong></td><td>Google News RSS (<code>hl=en-IN</code>) server-side proxy</td><td>Netlify Function <code>/api/news</code> (5-min Edge cache) &amp; SQLite locally</td></tr>
+            <tr><td><strong>Live 3-Agent Synthesis</strong></td><td><code>/api/agents</code> combining live macro quotes, VIX, parity &amp; news tilt</td><td>Netlify Function (60s cache) &amp; local <code>desk_agents.py</code></td></tr>
+            <tr><td><strong>Daily Cloud Refresh</strong></td><td>GitHub Actions weekday cron (4:00 PM IST) updating <code>live_snapshot.json</code></td><td>GitHub Actions (free tier)</td></tr>
+            <tr><td><strong>Optional Local Connectors</strong></td><td>Market Lab (<code>:8810</code>), official NSE Live/Bhavcopy MCPs, FYERS MCP (OAuth pending)</td><td>Local PC only — never exposed on public Netlify</td></tr>
+            <tr><td><strong>Frontend &amp; Quant Engine</strong></td><td>100% vanilla HTML5 Canvas, CSS, ES6 JS (<code>vela_quant_ui.py</code>), Python 3.12, OpenPyXL Excel</td><td>Browser (0 external JS CDNs, MIT License)</td></tr>
+            <tr><td><strong>Hosting &amp; Source</strong></td><td>Netlify Free Tier + GitHub Public Repository</td><td><code>quant-desk-os.netlify.app</code> · <code>donny001/quant-desk-os</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Honest Limitations:</strong> Full 218-stock NSE UDiFF bhavcopy &amp; delivery % updates run locally (datacenter IPs are blocked by NSE). Standalone candle patterns are ~51–52% (coin flip) across 259,147 NSE stock-days. In-browser Quant loops use 65 cached daily bars (small OOS sample) — always verify sizing on the multi-year engine and 50-trade paper gate. <strong>Educational research only — NOT SEBI-registered investment advice.</strong>
+      </div>
+
+      <div class="hero-actions" style="margin-top:34px">
+        <a class="btn btn-solid" href="/equity">Launch Equity Desk 7.5 →</a>
+        <a class="btn btn-ghost" href="/commodity-guide">Next: MCX Commodity Guide →</a>
+        <a class="btn btn-ghost" href="/">← Back to Home</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <span>© 2026 Jim Simons' Quant OS · MIT Open Source</span>
+  <span style="display:flex;gap:18px;flex-wrap:wrap">
+    <a href="/">Home</a>
+    <a href="/equity">Equity Desk</a>
+    <a href="/commodity-guide">Commodity Guide</a>
+    <a href="https://github.com/donny001/quant-desk-os" target="_blank" rel="noopener">GitHub ★</a>
+  </span>
+</footer>
+</body>
+</html>

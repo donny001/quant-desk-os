@@ -17,6 +17,16 @@
   to = "/commodity_desk.html"
   status = 200
 
+[[redirects]]
+  from = "/equity-guide"
+  to = "/equity-guide.html"
+  status = 200
+
+[[redirects]]
+  from = "/commodity-guide"
+  to = "/commodity-guide.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

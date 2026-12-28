@@ -1,8 +1,8 @@
 <div align="center">
 
-# Quant Desk OS
+# Jim Simons' Quant OS: Find Momentum and Trends
 
-**Zero-dependency, open-source quantitative trading research terminal for NSE F&amp;O equities and MCX commodities — with a live 7-mode `✦ Quant` Studio right inside the chart.**
+**Zero-dependency, open-source quantitative trading research terminal for NSE F&amp;O equities and MCX commodities — with live serverless backend APIs and a live 7-mode `✦ Quant` Studio right inside the chart.**
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-quant--desk--os.netlify.app-38bdf8?style=for-the-badge)](https://quant-desk-os.netlify.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
@@ -89,7 +89,7 @@ On `localhost` / `127.0.0.1`, both terminals automatically use local 15s SSE quo
 
 ## Disclaimer
 
-**Educational research software only — NOT SEBI-registered investment advice.** Quant Desk OS is strictly read-only and never places orders. Futures, options, and commodity trading involve substantial risk of loss that can exceed posted margin. Always consult a qualified, registered financial advisor before acting on any market data.
+**Educational research software only — NOT SEBI-registered investment advice.** Jim Simons' Quant OS is independent open-source software (not affiliated with Renaissance Technologies), strictly read-only, and never places orders. Futures, options, and commodity trading involve substantial risk of loss that can exceed posted margin. Always consult a qualified, registered financial advisor before acting on any market data.
 
 ## License
 

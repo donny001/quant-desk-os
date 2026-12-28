@@ -2,178 +2,660 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Quant Desk OS — Open-Source NSE F&amp;O &amp; MCX Commodity Terminal</title>
-<meta name="description" content="Zero-dependency, open-source quantitative trading research terminal for 218 NSE F&O stocks & MCX commodities with live serverless quotes, RSS news, 3-agent synthesis, and a live 7-mode Quant Studio." />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Jim Simons' Quant OS: Find Momentum and Trends</title>
+<meta name="description" content="Jim Simons' Quant OS: Find Momentum and Trends. Open-source quantitative research terminal for 218 NSE F&O stocks & MCX commodities with live serverless quotes, RSS news, 3-agent synthesis, and a live 7-mode Quant Studio." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M4 17l5-6 4 3 7-8' stroke='white' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='6' r='2' fill='white'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
 <style>
+  html, body { background: #000000 !important; color: #ffffff; }
   :root {
-    --bg:#06090f; --panel:#0c121b; --card:#111926; --card-hi:#162032;
-    --line:#1f2c3f; --line-hi:#31435d; --text:#eef3f9; --muted:#93a4bc; --dim:#5f7189;
-    --bull:#22c55e; --bear:#ef4444; --info:#38bdf8; --gold:#eab308; --warn:#f59e0b;
-    --font:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --bg: #000000;
+    --surface: rgba(255, 255, 255, 0.035);
+    --surface-hi: rgba(255, 255, 255, 0.07);
+    --text: #ffffff;
+    --muted: #9a9a9a;
+    --dim: #6f6f6f;
+    --stat: #d8d8d8;
+    --border: rgba(255, 255, 255, 0.16);
+    --border-soft: rgba(255, 255, 255, 0.10);
+    --up: #4ade80;
+    --dn: #f87171;
+    --gold: #eab308;
+    --sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --serif: "Instrument Serif", "Times New Roman", Times, serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --logo: 15.5px;
+    --nav: 13.5px;
+    --nav-h: 38px;
+    --btn: 13.5px;
+    --btn-h: 40px;
+    --hero-btn-h: 44px;
+    --h1: clamp(36px, 5.2vw, 74px);
+    --lede: clamp(15px, 1.25vw, 18px);
+    --badge: 12.5px;
+    --stat-size: 13.5px;
+    --header-y: 20px;
+    --header-x: clamp(18px, 3.6vw, 56px);
+    --stats-x: clamp(20px, 5vw, 88px);
+    --stats-y: 34px;
+    --hero-gap: clamp(38px, 8vh, 84px);
   }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56,189,248,.14), transparent 65%), radial-gradient(ellipse 60% 45% at 85% 15%, rgba(234,179,8,.10), transparent 60%), var(--bg); color:var(--text); font-family:var(--font); line-height:1.5; min-height:100vh}
-  a{color:inherit;text-decoration:none}
-  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-  .up{color:var(--bull)}.dn{color:var(--bear)}.gd{color:var(--gold)}.inf{color:var(--info)}.wn{color:var(--warn)}
-  .wrap{max-width:1160px;margin:0 auto;padding:24px 20px 44px}
-  nav{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line)}
-  .brand{display:flex;align-items:center;gap:11px;font-weight:900;font-size:16px;letter-spacing:-.02em}
-  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#eab308,#38bdf8);color:#060c14;display:grid;place-items:center;font-weight:900;font-size:13px}
-  .nav-links{display:flex;gap:8px;flex-wrap:wrap}
-  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--line-hi);background:var(--card);color:var(--text);font-size:12.5px;font-weight:700;transition:.15s}
-  .btn:hover{border-color:var(--info);background:var(--card-hi);transform:translateY(-1px)}
-  .btn.gold{border-color:rgba(234,179,8,.55);background:rgba(234,179,8,.14);color:#fde047}
-  .btn.blue{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.14);color:#7dd3fc}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+    position: relative;
+    line-height: 1.5;
+  }
+  ::selection { background: rgba(255, 255, 255, 0.22); color: #fff; }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .up { color: var(--up); } .dn { color: var(--dn); } .muted { color: var(--muted); }
 
-  /* Live Cloud Strip */
-  .live-strip{margin:16px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:12px}
-  .ls-items{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-  .ls-chip{background:var(--card);border:1px solid var(--line);padding:4px 9px;border-radius:7px;font-size:11.5px}
-  .agent-banner{margin:10px 0 0;background:linear-gradient(90deg, rgba(56,189,248,.09), rgba(234,179,8,.07));border:1px solid rgba(56,189,248,.35);border-radius:12px;padding:11px 14px;font-size:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+  /* Subtle grain overlay unifying video & typography */
+  .grain {
+    position: fixed; inset: 0; z-index: 100; pointer-events: none; opacity: 0.055;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
 
-  .hero{padding:36px 0 24px;text-align:center}
-  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid rgba(34,197,94,.4);background:rgba(34,197,94,.11);color:#4ade80;margin-bottom:14px}
-  h1{font-size:clamp(28px,5vw,48px);font-weight:900;letter-spacing:-.035em;line-height:1.08;max-width:860px;margin:0 auto 12px}
-  h1 span{background:linear-gradient(90deg,#fde047,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{font-size:15px;color:var(--muted);max-width:720px;margin:0 auto 22px}
-  .hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  /* Hero Frame (full viewport cinematic stage) */
+  .stage {
+    position: relative;
+    min-height: 100vh; min-height: 100dvh;
+    display: grid; grid-template-rows: auto 1fr auto;
+    overflow: hidden;
+    background: #000;
+  }
+  .hero-media {
+    position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #000;
+    pointer-events: none;
+  }
+  .hero-media video {
+    width: 100%; height: 100%; object-fit: cover; object-position: center;
+    opacity: 0; transform: scale(1.06);
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 1.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .hero-media video.ready { opacity: 0.88; transform: scale(1); }
+  .hero-media::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.12) 32%, rgba(0,0,0,0.52) 72%, #000000 100%),
+      radial-gradient(ellipse 90% 60% at 50% 80%, rgba(0,0,0,0.45), transparent 70%);
+  }
 
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:26px 0}
-  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:left}
-  .stat .v{font-family:var(--mono);font-size:21px;font-weight:800;color:var(--text)}
-  .stat .k{font-size:11.5px;color:var(--muted);margin-top:2px}
+  /* Header — 3-column grid (Agent Wave) */
+  .header {
+    position: relative; z-index: 60;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+    padding: var(--header-y) var(--header-x) 10px;
+  }
+  .logo {
+    display: inline-flex; align-items: center; gap: 10px; justify-self: start;
+    font-size: var(--logo); font-weight: 600; letter-spacing: -0.03em; color: #fff;
+    white-space: nowrap;
+  }
+  .logo svg { width: 22px; height: 22px; flex-shrink: 0; }
+  .logo-suffix { font-weight: 400; color: var(--muted); }
 
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin:18px 0 26px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;display:flex;flex-direction:column;gap:12px;transition:.16s}
-  .card:hover{border-color:var(--line-hi);transform:translateY(-2px);background:var(--card)}
-  .card.feat-blue{border-color:rgba(56,189,248,.42)}
-  .card.feat-gold{border-color:rgba(234,179,8,.42)}
-  .card h2{font-size:19px;font-weight:800;letter-spacing:-.02em}
-  .card p{font-size:13px;color:var(--muted)}
-  .tags{display:flex;gap:6px;flex-wrap:wrap}
-  .tag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(147,164,188,.1);color:var(--muted);border:1px solid var(--line)}
-  .card .cta{margin-top:auto;padding-top:6px}
+  .site-nav { display: flex; align-items: center; gap: 8px; justify-self: center; }
+  .nav-pill {
+    display: inline-flex; align-items: center; height: var(--nav-h); padding: 0 17px;
+    border-radius: 7px; position: relative; overflow: hidden;
+    border: 1px solid rgba(198,198,198,0.45);
+    background: linear-gradient(105deg, rgba(8,8,8,0.88) 0%, rgba(42,42,42,0.72) 48%, rgba(74,74,74,0.65) 100%);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: #f3f3f3; font-size: var(--nav); font-weight: 400; letter-spacing: -0.01em;
+    white-space: nowrap; transition: background .35s ease, border-color .35s ease, box-shadow .35s ease;
+  }
+  .nav-pill::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.18) 50%, transparent 70%);
+    transform: translateX(-120%); transition: transform 0.6s ease;
+  }
+  .nav-pill:hover::before { transform: translateX(120%); }
+  .nav-pill:hover {
+    border-color: rgba(235,235,235,0.85);
+    box-shadow: 0 0 18px rgba(200,210,230,0.18);
+  }
 
-  .mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0 26px}
-  .mcard{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px 14px;transition:.14s}
-  .mcard:hover{border-color:var(--info);background:var(--card)}
-  .mcard strong{display:block;font-size:13px;margin-bottom:3px}
-  .mcard span{font-size:11.5px;color:var(--muted)}
+  .header-right { display: flex; align-items: center; gap: 8px; justify-self: end; }
 
-  .sec-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:22px 0 8px}
-  .disc{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);border-radius:11px;padding:12px 15px;font-size:12px;color:#fde68a;line-height:1.45}
-  footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--dim)}
+  /* Shared liquid-glass buttons */
+  .btn {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: var(--btn-h); padding: 0 18px; border-radius: 6px;
+    font-size: var(--btn); font-weight: 500; letter-spacing: -0.02em; line-height: 1;
+    white-space: nowrap; cursor: pointer;
+    transition: background .35s ease, border-color .35s ease, box-shadow .35s ease, transform .18s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:focus-visible, .nav-pill:focus-visible, .burger:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .btn::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.42) 48%, transparent 76%);
+    transform: translateX(-130%); transition: transform 0.65s ease;
+  }
+  .btn:hover::after { transform: translateX(130%); }
+  .btn-solid {
+    background: linear-gradient(180deg, #ffffff 0%, #e7e7e7 48%, #cfcfcf 100%);
+    color: #0d0d0d; border: 1px solid #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.95);
+  }
+  .btn-solid:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #f3f6ff 42%, #d5def2 100%);
+    border-color: #f2f6ff;
+    box-shadow: inset 0 1px 0 #fff, 0 0 24px rgba(186,208,255,0.38), 0 8px 18px rgba(255,255,255,0.12);
+  }
+  .btn-ghost {
+    background: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(0,0,0,0.52) 46%, rgba(150,170,200,0.10));
+    color: #fff; border: 1px solid rgba(198,198,198,0.55);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .btn-ghost:hover {
+    border-color: rgba(235,235,235,0.85);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 0 22px rgba(170,200,255,0.25);
+  }
+
+  .burger {
+    display: none; width: 42px; height: 42px; border-radius: 6px;
+    border: 1px solid var(--border); background: rgba(8,8,8,0.65);
+    cursor: pointer; place-items: center; z-index: 80; position: relative;
+  }
+  .burger span {
+    display: block; width: 16px; height: 1.5px; background: #fff; border-radius: 1px;
+    transition: transform .25s ease, opacity .2s ease;
+  }
+  .burger-lines { display: grid; gap: 5px; }
+  body.menu-open .burger-lines span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+  body.menu-open .burger-lines span:nth-child(2) { opacity: 0; }
+  body.menu-open .burger-lines span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+  .menu-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 40;
+    background: rgba(6,6,6,0.58); opacity: 0; visibility: hidden;
+    transition: opacity .28s ease, visibility .28s ease;
+  }
+
+  /* Bottom-centered Hero (Agent Wave composition) */
+  .hero {
+    position: relative; z-index: 2;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 24px 24px var(--hero-gap); min-height: 0;
+  }
+  .hero-copy {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    max-width: 980px; width: 100%;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-bottom: 22px; padding: 9px 16px; border-radius: 5px;
+    background: linear-gradient(90deg, #6e6e6e 0%, #242424 54%, #090909 100%);
+    color: #f2f2f2; font-size: var(--badge); font-weight: 400; letter-spacing: -0.01em;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .badge-star { width: 17px; height: 17px; flex-shrink: 0; filter: drop-shadow(0 0 4px rgba(255,255,255,0.45)); }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--up); display: inline-block; box-shadow: 0 0 8px rgba(74,222,128,0.7); }
+
+  h1.hero-title {
+    font-size: var(--h1); font-weight: 500; letter-spacing: -0.045em; line-height: 1.06;
+    color: #fff; text-shadow: 0 16px 40px rgba(0,0,0,0.45);
+  }
+  .headline-line { display: block; overflow: hidden; padding: 0.04em 0.12em 0.1em; }
+  .hero-title em {
+    font-family: var(--serif); font-style: italic; font-weight: 400;
+    font-size: 1.12em; letter-spacing: -0.025em; color: #9a9a9a;
+  }
+  .lede {
+    max-width: 560px; margin-top: 18px; color: #a3a3a3;
+    font-size: var(--lede); font-weight: 400; line-height: 1.55; letter-spacing: -0.015em;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.5);
+  }
+  .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
+  .hero-actions .btn { height: var(--hero-btn-h); padding: 0 22px; font-size: 14px; }
+
+  /* Stats footer pinned to bottom of first viewport */
+  .stats-bar {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    padding: 0 var(--stats-x) max(var(--stats-y), env(safe-area-inset-bottom));
+    color: var(--stat);
+  }
+  .stat {
+    display: inline-flex; align-items: center; gap: 13px;
+    font-size: var(--stat-size); letter-spacing: -0.015em; white-space: nowrap;
+  }
+  .stat strong { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat-icon { width: 22px; height: 22px; flex-shrink: 0; color: #e8e8e8; }
+
+  /* Below-the-fold sections (strict monochrome Agent Wave language) */
+  .sections { position: relative; z-index: 2; background: #000; border-top: 1px solid var(--border-soft); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 84px var(--header-x); }
+  .sec-eye {
+    display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px;
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.2em; color: var(--muted);
+  }
+  .sec-eye::before { content: ""; width: 28px; height: 1px; background: rgba(255,255,255,0.35); }
+  .sec-h2 {
+    font-size: clamp(28px, 3.8vw, 46px); font-weight: 500; letter-spacing: -0.04em;
+    line-height: 1.06; margin-bottom: 14px;
+  }
+  .sec-h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--muted); font-size: 1.08em; }
+  .sec-sub { color: var(--muted); max-width: 540px; font-size: 15px; margin-bottom: 38px; }
+
+  /* Live ticker strip */
+  .ticker-row {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: 12px;
+    background: var(--surface); margin-bottom: 18px; font-size: 12px;
+  }
+  .t-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border-radius: 6px; border: 1px solid var(--border-soft); background: rgba(0,0,0,0.5);
+    font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums;
+  }
+
+  /* Agent & terminal bento grid */
+  .bento-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 48px; }
+  .bento-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .bento-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border-soft); border-radius: 18px;
+    padding: 24px; display: flex; flex-direction: column; gap: 10px;
+    transition: border-color .25s ease, background .25s ease, transform .25s ease;
+  }
+  .panel:hover { border-color: rgba(255,255,255,0.28); background: var(--surface-hi); transform: translateY(-2px); }
+  .panel h3 { font-size: 18px; font-weight: 500; letter-spacing: -0.025em; }
+  .panel p { font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+  .panel .meta { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--dim); }
+  .panel .cta { margin-top: auto; padding-top: 10px; }
+  .term-card { padding: 30px; border-radius: 22px; min-height: 270px; }
+  .term-card h3 { font-size: 26px; letter-spacing: -0.035em; }
+  .term-card h3 em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--muted); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .tag {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border-soft); color: var(--muted);
+  }
+
+  /* Proof Table */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 16px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 13px 16px; border-bottom: 1px solid var(--border-soft); text-align: left; white-space: nowrap; }
+  th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); font-weight: 500; }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .disc {
+    margin-top: 48px; padding: 18px 20px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.03);
+    font-size: 12.5px; color: var(--muted); line-height: 1.55;
+  }
+  .site-foot {
+    border-top: 1px solid var(--border-soft); padding: 28px var(--header-x) max(32px, env(safe-area-inset-bottom));
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    font-size: 12px; color: var(--dim); max-width: 1240px; margin: 0 auto;
+  }
+
+  /* Agent Wave Entrance Choreography (resting opacity 1 so never blank) */
+  .appear {
+    opacity: 1;
+    animation-duration: 1.05s;
+    animation-fill-mode: both;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: var(--d, 0.08s);
+  }
+  .appear--scale { animation-name: in-scale; }
+  .appear--soft  { animation-name: in-soft; }
+  .appear--mask  { animation-name: in-mask; }
+  .appear--pop   { animation-name: in-pop; }
+  .appear--btn   { animation-name: in-btn; }
+  .appear--side  { animation-name: in-side; }
+  .appear--stat  { animation-name: in-stat; }
+  .is-in { animation: none !important; opacity: 1 !important; transform: none !important; clip-path: none !important; filter: none !important; }
+  .badge-star { animation: in-star 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both; }
+  .hero-title em { animation: in-em 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.65s both; }
+
+  @keyframes in-scale { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: scale(1); } }
+  @keyframes in-soft  { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes in-mask  { from { opacity: 0; transform: translateY(42%); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes in-pop   { 0% { opacity: 0; transform: scale(0.9); } 70% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes in-btn   { from { opacity: 0; transform: translateY(18px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes in-side  { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes in-stat  { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes in-star  { 0% { transform: scale(0.2) rotate(-50deg); } 65% { transform: scale(1.2) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+  @keyframes in-em    { from { opacity: 0.35; filter: blur(4px); } to { opacity: 1; filter: blur(0); } }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .bento-3 { grid-template-columns: 1fr; }
+    .bento-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .header { grid-template-columns: 1fr auto auto; gap: 8px; }
+    .burger { display: grid; }
+    .menu-backdrop { display: block; }
+    body.menu-open { overflow: hidden; }
+    body.menu-open .menu-backdrop { opacity: 1; visibility: visible; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+    .site-nav {
+      position: fixed; inset: 0; z-index: 45; flex-direction: column; justify-content: center;
+      gap: 12px; padding: max(96px, calc(env(safe-area-inset-top) + 84px)) 24px 32px;
+      opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease;
+    }
+    body.menu-open .site-nav { opacity: 1; visibility: visible; pointer-events: auto; }
+    .nav-pill { width: 100%; max-width: 360px; justify-content: center; height: 54px; font-size: 18px; border-radius: 10px; }
+    .stats-bar { flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+    .bento-2 { grid-template-columns: 1fr; }
+    .bento-4 { grid-template-columns: 1fr; }
+    .wrap { padding: 60px var(--header-x); }
+  }
+  @media (max-width: 560px) {
+    .header-cta { display: none; }
+    .hero-actions { flex-direction: column; width: 100%; }
+    .hero-actions .btn { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .appear, .hero-title em, .badge-star { opacity: 1 !important; transform: none !important; filter: none !important; }
+    .hero-media video { display: none; }
+  }
 </style>
 </head>
-<body>
-<div class="wrap">
-  <nav>
-    <div class="brand"><div class="logo">QD</div><span>Quant Desk OS</span></div>
-    <div class="nav-links">
-      <a class="btn blue" href="/equity">Equity Desk 7.5</a>
-      <a class="btn gold" href="/commodity">Commodity Desk 1.1</a>
-      <a class="btn" href="https://github.com/donny001/quant-desk-os" target="_blank" rel="noopener">★ Star on GitHub</a>
+<body style="background:#000;color:#fff">
+<div class="grain" aria-hidden="true"></div>
+
+<section class="stage" id="top">
+  <div class="hero-media" aria-hidden="true">
+    <video id="heroVideo" autoplay muted loop playsinline preload="metadata" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260702_135039_b04d00db-6ee2-4e2a-a7f5-b2dfd3d24fd2.mp4"></video>
+  </div>
+  <div class="menu-backdrop" id="menuBackdrop"></div>
+
+  <header class="header">
+    <a class="logo appear appear--scale" style="--d:0.08s" href="#top" aria-label="Jim Simons' Quant OS">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 17l5-6 4 3 7-8" />
+        <circle cx="19" cy="6" r="2" fill="currentColor" stroke="none" />
+      </svg>
+      <span>Jim Simons' Quant<span class="logo-suffix"> OS</span></span>
+    </a>
+
+    <nav class="site-nav" id="siteNav" aria-label="Primary">
+      <a class="nav-pill appear appear--scale" style="--d:0.16s" href="/equity">Equity Desk</a>
+      <a class="nav-pill appear appear--soft"  style="--d:0.26s" href="/commodity">Commodities</a>
+      <a class="nav-pill appear appear--scale" style="--d:0.36s" href="#live-desk">Live Agents</a>
+      <a class="nav-pill appear appear--soft"  style="--d:0.46s" href="#benchmarks">Research</a>
+    </nav>
+
+    <div class="header-right">
+      <a class="btn btn-solid header-cta appear appear--scale" style="--d:0.34s" href="/equity">Launch OS</a>
+      <button class="burger appear appear--scale" style="--d:0.34s" id="burgerBtn" aria-controls="siteNav" aria-expanded="false" aria-label="Open menu">
+        <span class="burger-lines"><span></span><span></span><span></span></span>
+      </button>
     </div>
-  </nav>
+  </header>
 
-  <!-- Live Serverless Quotes & 3-Agent Synthesis -->
-  <div class="live-strip">
-    <div class="ls-items" id="liveTicker"><span class="muted">Connecting to live Netlify backend (<code>/api/live</code>)…</span></div>
-    <span class="mono inf" id="liveClock" style="font-size:11px">● SYNCING</span>
-  </div>
-  <div class="agent-banner" id="agentBanner">
-    <div><strong class="inf">1. Research Agent</strong><div class="muted" id="agRes">Loading live macro synthesis…</div></div>
-    <div><strong class="wn">2. Analysis &amp; Risk Agent</strong><div class="muted" id="agAna">Checking live regime &amp; sizing gate…</div></div>
-    <div><strong class="up">3. Chart Quant Studio</strong><div class="muted">Live 7-mode engine ready inside both terminals (0 credits).</div></div>
-  </div>
+  <main class="hero">
+    <div class="hero-copy">
+      <div class="badge appear appear--pop" style="--d:0.22s">
+        <svg class="badge-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z"/>
+        </svg>
+        <span id="heroBadgeText">Live Serverless Backend · 218 NSE F&amp;O &amp; MCX</span>
+      </div>
 
-  <section class="hero">
-    <div class="pill" id="backendPill">● Live Serverless Backend · Zero Paid APIs · MIT Open Source</div>
-    <h1>Institutional <span>Quant Research Terminal</span> for Equities &amp; Commodities</h1>
-    <p class="sub">Two fast, connected terminals covering <strong>218 NSE F&amp;O stocks</strong> and <strong>MCX global commodity benchmarks</strong> — powered by live <code>/api/live</code> quotes, live <code>/api/news</code> RSS feeds, live <code>/api/agents</code> synthesis, TradingView-style charts, and the <strong>7-mode ✦ Quant Studio</strong>.</p>
-    <div class="hero-cta">
-      <a class="btn blue" href="/equity">Launch Equity Desk OS 7.5 →</a>
-      <a class="btn gold" href="/commodity">Launch MCX Commodity Desk 1.1 →</a>
-      <a class="btn" href="/Desk_OS_Master_Research.xlsx" download>⬇ Master Excel (.xlsx)</a>
+      <h1 class="hero-title">
+        <span class="headline-line"><span class="appear appear--mask" style="display:inline-block;--d:0.40s">Jim Simons’ <em>Quant OS</em></span></span>
+        <span class="headline-line"><span class="appear appear--mask" style="display:inline-block;--d:0.58s">Find <em>momentum</em> and trends.</span></span>
+      </h1>
+
+      <p class="lede appear appear--soft" style="--d:0.78s;animation-duration:1.25s">
+        Institutional signal research for NSE F&amp;O equities and MCX commodities — live quotes, RSS news intelligence, 3-agent risk synthesis, and an interactive 7-mode Quant Studio inside the chart.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-solid appear appear--btn" style="--d:0.94s" href="/equity">
+          <span>Open Equity Desk 7.5</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a class="btn btn-ghost appear appear--side" style="--d:1.08s" href="/commodity">
+          <span>MCX Commodity Desk 1.1</span>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="stats-bar" aria-label="Key live metrics">
+    <div class="stat appear appear--stat" style="--d:1.10s">
+      <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="18" rx="3.5"/>
+        <rect x="14" y="3" width="7" height="18" rx="3.5"/>
+        <line x1="10" y1="12" x2="14" y2="12"/>
+      </svg>
+      <span><strong id="stNifty">218 F&amp;O</strong> · live market scan</span>
+    </div>
+
+    <div class="stat appear appear--stat" style="--d:1.24s">
+      <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5"/>
+        <path d="M8 15l3-4 2.5 2.5L16.5 9"/>
+      </svg>
+      <span><strong>72.6% hist. V2</strong> · 0% Q-Kelly in 2026 decay</span>
+    </div>
+
+    <div class="stat appear appear--stat" style="--d:1.38s">
+      <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M8 12h8M12 8v8"/>
+      </svg>
+      <span><strong id="stGold">Gold Parity</strong> · CBIC 15% ex-GST</span>
+    </div>
+  </footer>
+</section>
+
+<div class="sections">
+  <!-- Section 1: Live Backend Pulse & 3-Agent Desk -->
+  <section class="wrap" id="live-desk">
+    <div class="sec-eye">01 — Live Cloud Intelligence</div>
+    <h2 class="sec-h2">Connected agents. <em>Zero hype.</em></h2>
+    <p class="sec-sub">Real-time Yahoo Finance quotes, Google News RSS tilt, and a disciplined 3-agent synthesis refreshing straight from Netlify serverless functions.</p>
+
+    <div class="ticker-row" id="liveTicker">
+      <span class="muted">Connecting to live <code>/api/live</code> stream…</span>
+      <span class="mono muted" id="liveClock" style="margin-left:auto;font-size:11px">SYNCING</span>
+    </div>
+
+    <div class="bento-3">
+      <article class="panel">
+        <span class="meta">01 / Research Agent</span>
+        <h3 id="agResTitle">Loading live regime…</h3>
+        <p id="agResBody">Synthesizing NIFTY, India VIX, Gold parity, DXY, US 10Y yields, and live macro RSS headlines.</p>
+      </article>
+      <article class="panel">
+        <span class="meta">02 / Analysis &amp; Risk Desk</span>
+        <h3 id="agAnaTitle">Defensive paper gate</h3>
+        <p id="agAnaBody">0.5% Simons default risk, hard 1.5% / ₹1,500 cap, and Quarter-Kelly throttled to 0.00% during 2026 V2 decay.</p>
+      </article>
+      <article class="panel">
+        <span class="meta">03 / Chart Quant Studio</span>
+        <h3>7 live in-browser modes</h3>
+        <p>Toggle Supertrend, Donchian, Keltner &amp; VWAP, apply 7 causal strategies with buy/exit arrows, run 14-iteration IS/OOS loops, and lint Pine v6.</p>
+      </article>
+    </div>
+
+    <!-- Section 2: Both Terminals -->
+    <div class="sec-eye" id="terminals">02 — Trading Terminals</div>
+    <div class="bento-2">
+      <article class="panel term-card">
+        <div class="tags"><span class="tag">218 NSE F&amp;O</span><span class="tag">Meta-Labeling</span><span class="tag">MAE / MFE</span></div>
+        <h3>Equity Desk <em>OS 7.5</em></h3>
+        <p>3-column institutional terminal with Top-5 V2 6-check picks, aggregate OI buildup, delivery %, live news marquee, TradingView-style charting, and full 218-stock screener.</p>
+        <div class="cta"><a class="btn btn-solid" href="/equity">Open Equity Terminal →</a></div>
+      </article>
+      <article class="panel term-card">
+        <div class="tags"><span class="tag">Gold · Silver · Crude</span><span class="tag">CBIC 15% Parity</span><span class="tag">LuxAlgo Stats</span></div>
+        <h3>MCX Commodity <em>Desk 1.1</em></h3>
+        <p>Dedicated bullion, energy &amp; base metals desk tracking live global benchmarks, landed INR parity, Gold/Silver ratio, lot-multiplier sizer, and tender-week roll alerts.</p>
+        <div class="cta"><a class="btn btn-ghost" href="/commodity">Open Commodity Terminal →</a></div>
+      </article>
     </div>
   </section>
 
-  <div class="stats">
-    <div class="stat"><div class="v">218</div><div class="k">NSE F&amp;O stocks analyzed</div></div>
-    <div class="stat"><div class="v">72.6%</div><div class="k">Hist. V2 6-check win rate (n=1,269)</div></div>
-    <div class="stat"><div class="v">4 APIs</div><div class="k">Live Netlify Functions (quotes, news, agents)</div></div>
-    <div class="stat"><div class="v">7 Modes</div><div class="k">Live ✦ Quant Studio in-browser</div></div>
-    <div class="stat"><div class="v">14×</div><div class="k">Causal IS/OOS loop sweep per symbol</div></div>
-  </div>
+  <!-- Section 3: Hairline Visuals & Honest Quant Proof -->
+  <section class="wrap" id="benchmarks" style="padding-top:16px">
+    <div class="sec-eye">03 — Empirical Proof &amp; Visuals</div>
+    <h2 class="sec-h2">Honest numbers. <em>Out of sample.</em></h2>
+    <p class="sec-sub">No cherry-picked screenshots. Every rule is tested with zero look-ahead bias, realistic round-trip costs, and explicit 2026 regime decay disclosure.</p>
 
-  <div class="sec-title">Live Connected Terminals</div>
-  <div class="grid">
-    <div class="card feat-blue">
-      <div class="tags"><span class="tag" style="color:#7dd3fc;border-color:rgba(56,189,248,.4)">Equity Desk OS 7.5</span><span class="tag">218 NSE F&amp;O</span><span class="tag">Live Agents</span></div>
-      <h2>NSE F&amp;O &amp; Bullion Pro Terminal</h2>
-      <p>3-column terminal with live 20s quote polling, live Google News RSS marquee, live 3-Agent Desk synthesis, Top-5 V2 6-check cards, OI buildup, delivery %, live risk sizer, and MAE/MFE stop calibration.</p>
-      <div class="cta"><a class="btn blue" href="/equity">Open Equity Desk 7.5 →</a></div>
+    <div class="tbl-wrap" style="margin-bottom:36px">
+      <table>
+        <thead>
+          <tr><th>Rule / Sample (218 NSE F&amp;O · 0.20% RT Cost)</th><th>Trades</th><th>Win %</th><th>Avg / Trade</th><th>Profit Factor</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>V2 6-Check — All History</td><td class="num">1,269</td><td class="num"><strong>72.6%</strong></td><td class="num up">+1.75%</td><td class="num">2.62</td></tr>
+          <tr><td>V2 6-Check — 179 Never-Tested Stocks</td><td class="num">1,236</td><td class="num">72.6%</td><td class="num up">+1.79%</td><td class="num">2.70</td></tr>
+          <tr><td>Out-of-Sample Holdout (Jul 2024 – Dec 2026)</td><td class="num">644</td><td class="num">68.0%</td><td class="num up">+0.84%</td><td class="num">1.61</td></tr>
+          <tr><td>Meta-Labeled OOS (Embargoed, P ≥ 0.70)</td><td class="num">—</td><td class="num"><strong>70.6%</strong></td><td class="num up">+1.21%</td><td class="num">2.02</td></tr>
+          <tr><td><strong>2026 Regime Decay (Throttled: 0% Q-Kelly)</strong></td><td class="num">—</td><td class="num">59.5%</td><td class="num dn">−0.09%</td><td class="num">0.96</td></tr>
+        </tbody>
+      </table>
     </div>
-    <div class="card feat-gold">
-      <div class="tags"><span class="tag" style="color:#fde047;border-color:rgba(234,179,8,.4)">MCX Commodity Desk 1.1</span><span class="tag">Gold · Silver · Crude</span><span class="tag">CBIC 15% Parity</span></div>
-      <h2>Global &amp; MCX Commodity Terminal</h2>
-      <p>Live Gold, Silver, WTI/Brent Crude, Natural Gas, Copper &amp; DXY with live CBIC 15% ex-GST landed INR parity, Gold/Silver ratio, live commodity news marquee, lot-multiplier sizer, and LuxAlgo edge stats.</p>
-      <div class="cta"><a class="btn gold" href="/commodity">Open Commodity Desk 1.1 →</a></div>
+
+    <div class="bento-4">
+      <a class="panel" href="/hairline-risk-scale.html">
+        <span class="meta">Hairline / 01</span>
+        <h3>Risk-Scale ↗</h3>
+        <p>Interactive isometric balance visualizing 0.5% risk sizing &amp; payoff asymmetry.</p>
+      </a>
+      <a class="panel" href="/hairline-vol-cone.html">
+        <span class="meta">Hairline / 02</span>
+        <h3>Vol-Cone ↗</h3>
+        <p>80% 10-day volatility cone modeling realistic price dispersion bounds.</p>
+      </a>
+      <a class="panel" href="/hairline-regime-gate.html">
+        <span class="meta">Hairline / 03</span>
+        <h3>Regime-Gate ↗</h3>
+        <p>Adaptive macro gate throttling exposure during regime decay.</p>
+      </a>
+      <a class="panel" href="/Desk_OS_Master_Research.xlsx" download>
+        <span class="meta">Workbook / XLSX</span>
+        <h3>Master Excel ⬇</h3>
+        <p>7-sheet research workbook: Top 5, 218 F&amp;O, MCX Bullion &amp; Quant Proof.</p>
+      </a>
     </div>
-  </div>
 
-  <div class="sec-title">Interactive Isometric Hairline Figures &amp; Quant Artifacts</div>
-  <div class="mini-grid">
-    <a class="mcard" href="/hairline-risk-scale.html"><strong>Risk-Scale ↗</strong><span>Interactive isometric balance beam visualizing 0.5% risk sizing &amp; payoff asymmetry.</span></a>
-    <a class="mcard" href="/hairline-vol-cone.html"><strong>Vol-Cone ↗</strong><span>Interactive 80% 10-day volatility cone showing realistic price dispersion bounds.</span></a>
-    <a class="mcard" href="/hairline-regime-gate.html"><strong>Regime-Gate ↗</strong><span>Adaptive macro gate demonstrating 2026 decay honesty &amp; Quarter-Kelly throttling.</span></a>
-    <a class="mcard" href="/Desk_OS_Master_Research.xlsx" download><strong>Master Workbook (.xlsx) ⬇</strong><span>7-sheet institutional Excel workbook: Top 5, All 218 F&amp;O, MCX Bullion, Quant Proof &amp; Meta/MAE.</span></a>
-  </div>
+    <div class="disc">
+      <strong style="color:#fff">Educational research only — not investment advice.</strong> Jim Simons' Quant OS is independent, open-source quantitative research software (MIT License) inspired by statistical rigor — not affiliated with Renaissance Technologies. It is NOT SEBI-registered advice and never places orders. Futures and commodity losses can exceed margin posted.
+    </div>
+  </section>
 
-  <div class="disc">
-    <strong>Educational Research Only — Not Investment Advice:</strong> Quant Desk OS is open-source research and visualization software built strictly without order execution. It is NOT SEBI-registered advice. Historical metrics are reported transparently including 2026 V2 decay (<code>59.5% win, PF 0.96</code>) and survivorship-bias haircuts. Futures and commodity losses can exceed margin posted.
-  </div>
-
-  <footer>
-    <span>Built with zero external dependencies · MIT License</span>
-    <span><a href="https://github.com/donny001/quant-desk-os" target="_blank" rel="noopener">github.com/donny001/quant-desk-os</a></span>
+  <footer class="site-foot">
+    <span>© 2026 Jim Simons' Quant OS · MIT Open Source</span>
+    <span style="display:flex;gap:18px;flex-wrap:wrap">
+      <a href="/equity">Equity Desk</a>
+      <a href="/commodity">Commodity Desk</a>
+      <a href="https://github.com/donny001/quant-desk-os" target="_blank" rel="noopener">GitHub ★</a>
+    </span>
   </footer>
 </div>
+
 <script>
-const fmtP = n => (n>0?"+":"")+Number(n||0).toFixed(2)+"%";
-const sgn = n => n>0?"up":(n<0?"dn":"muted");
-async function syncPortal() {
-  try {
-    const r = await fetch("/api/live?sym=NIFTY");
-    if (!r.ok) throw new Error("live err");
-    const d = await r.json();
-    const q = d.quotes || {}, pr = d.parity || {};
-    document.getElementById("liveClock").textContent = "● " + (d.clock?.ist || "LIVE");
-    document.getElementById("liveTicker").innerHTML = [
-      q.NIFTY ? `NIFTY <strong class="mono">${q.NIFTY.price.toLocaleString("en-IN")}</strong> <span class="${sgn(q.NIFTY.chg_pct)}">${fmtP(q.NIFTY.chg_pct)}</span>` : "",
-      q.VIX ? `VIX <strong class="mono">${q.VIX.price}</strong>` : "",
-      q.GOLD ? `GOLD <strong class="gd mono">$${q.GOLD.price.toFixed(0)}</strong> (₹${Math.round(pr.gold_10g||0).toLocaleString("en-IN")})` : "",
-      q.SILVER ? `SILVER <strong class="inf mono">$${q.SILVER.price.toFixed(2)}</strong>` : "",
-      `GSR <strong class="mono">${pr.gsr||"—"}</strong>`,
-      q.USDINR ? `USD/INR <strong class="mono">${q.USDINR.price}</strong>` : "",
-    ].filter(Boolean).map(h => `<div class="ls-chip">${h}</div>`).join("");
-  } catch {
-    document.getElementById("liveClock").textContent = "OFFLINE SNAPSHOT";
+(function () {
+  // 1. Entrance release + 2-rAF safety fallback
+  const appears = document.querySelectorAll(".appear");
+  appears.forEach(el => {
+    el.addEventListener("animationend", () => el.classList.add("is-in"), { once: true });
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    appears.forEach(el => {
+      const anims = typeof el.getAnimations === "function" ? el.getAnimations() : [];
+      if (!anims.some(a => a.playState === "running" || a.playState === "finished")) {
+        el.classList.add("is-in");
+      }
+    });
+  }));
+
+  // 2. Hero background video smooth fade-in
+  const vid = document.getElementById("heroVideo");
+  if (vid) {
+    const show = () => vid.classList.add("ready");
+    if (vid.readyState >= 2) show();
+    else vid.addEventListener("loadeddata", show, { once: true });
+    setTimeout(show, 2200);
   }
-  try {
-    const r2 = await fetch("/api/agents");
-    if (r2.ok) {
-      const a = await r2.json();
-      document.getElementById("agRes").textContent = (a.research?.verdict || "") + " — " + ((a.research?.findings || [])[0] || "");
-      document.getElementById("agAna").textContent = (a.analysis?.verdict || "") + " — " + ((a.analysis?.findings || [])[1] || "");
-    }
-  } catch {}
-}
-syncPortal();
-setInterval(syncPortal, 30000);
+
+  // 3. Mobile menu toggle
+  const burger = document.getElementById("burgerBtn");
+  const nav = document.getElementById("siteNav");
+  const backdrop = document.getElementById("menuBackdrop");
+  function setMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    burger.setAttribute("aria-expanded", String(open));
+    burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  }
+  burger.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+  backdrop.addEventListener("click", () => setMenu(false));
+  nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setMenu(false)));
+  window.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+  window.addEventListener("resize", () => { if (window.innerWidth >= 901) setMenu(false); });
+
+  // 4. Live serverless quote & 3-agent sync
+  const fmtP = n => (n > 0 ? "+" : "") + Number(n || 0).toFixed(2) + "%";
+  const sgn = n => n > 0 ? "up" : (n < 0 ? "dn" : "muted");
+  async function syncLive() {
+    try {
+      const r = await fetch("/api/live?sym=NIFTY");
+      if (r.ok) {
+        const d = await r.json();
+        const q = d.quotes || {}, pr = d.parity || {};
+        if (q.NIFTY) document.getElementById("stNifty").textContent = `NIFTY ${q.NIFTY.price.toLocaleString("en-IN")} (${fmtP(q.NIFTY.chg_pct)})`;
+        if (pr.gold_10g) document.getElementById("stGold").textContent = `Gold ₹${Math.round(pr.gold_10g).toLocaleString("en-IN")}/10g`;
+        const clk = document.getElementById("liveClock");
+        if (clk && d.clock?.ist) clk.textContent = "● " + d.clock.ist;
+        const row = document.getElementById("liveTicker");
+        if (row) {
+          const chips = [
+            q.NIFTY ? `NIFTY <strong>${q.NIFTY.price.toLocaleString("en-IN")}</strong> <span class="${sgn(q.NIFTY.chg_pct)}">${fmtP(q.NIFTY.chg_pct)}</span>` : "",
+            q.VIX ? `VIX <strong>${q.VIX.price}</strong>` : "",
+            q.GOLD ? `GOLD <strong>$${q.GOLD.price.toFixed(0)}</strong> (₹${Math.round(pr.gold_10g || 0).toLocaleString("en-IN")})` : "",
+            q.SILVER ? `SILVER <strong>$${q.SILVER.price.toFixed(2)}</strong>` : "",
+            pr.gsr ? `GSR <strong>${pr.gsr}</strong>` : "",
+            q.USDINR ? `USD/INR <strong>${q.USDINR.price}</strong>` : "",
+          ].filter(Boolean).map(c => `<span class="t-chip">${c}</span>`).join("");
+          row.innerHTML = chips + `<span class="mono muted" id="liveClock" style="margin-left:auto;font-size:11px">● ${d.clock?.ist || "LIVE"}</span>`;
+        }
+      }
+    } catch {}
+    try {
+      const r2 = await fetch("/api/agents");
+      if (r2.ok) {
+        const a = await r2.json();
+        if (a.research) {
+          document.getElementById("agResTitle").textContent = a.research.verdict;
+          document.getElementById("agResBody").textContent = (a.research.findings || []).slice(0, 2).join(" ");
+        }
+        if (a.analysis) {
+          document.getElementById("agAnaTitle").textContent = a.analysis.verdict;
+          document.getElementById("agAnaBody").textContent = (a.analysis.findings || []).slice(0, 2).join(" ");
+        }
+      }
+    } catch {}
+  }
+  syncLive();
+  setInterval(syncLive, 30000);
+})();
 </script>
 </body>
 </html>

@@ -141,7 +141,7 @@ HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" />
-<title>MCX Commodity Desk 1.1 — Gold, Silver, Crude, NatGas, Copper</title>
+<title>Jim Simons' Quant OS: Find Momentum and Trends — MCX Commodity 1.1</title>
 <style>
   :root {
     --bg:#070a0f; --panel:#0d131c; --card:#121924; --card-hi:#172030;
@@ -221,7 +221,7 @@ __VELA_CSS__
 <header>
   <div style="display:flex;align-items:center;gap:10px">
     <div class="logo">MCX</div>
-    <div><h1 style="font-size:15px;font-weight:800">MCX Commodity Desk 1.1</h1><small style="font-size:10.5px;color:var(--muted)">Gold · Silver · Crude Oil · Natural Gas · Copper · CBIC 15% Parity</small></div>
+    <div><h1 style="font-size:15px;font-weight:800">Jim Simons' Quant OS · MCX 1.1</h1><small style="font-size:10.5px;color:var(--muted)">Find Momentum and Trends · Gold, Silver, Crude, NatGas &amp; Copper</small></div>
   </div>
   <div class="ticker" id="tkStrip"></div>
   <div style="display:flex;gap:7px;align-items:center">

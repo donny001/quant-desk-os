@@ -153,7 +153,7 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Desk OS 7.5 — Institutional Futures &amp; Bullion Terminal</title>
+<title>Jim Simons' Quant OS: Find Momentum and Trends — Equity Desk 7.5</title>
 <style>
   :root {
     --bg: #070b10;
@@ -324,8 +324,8 @@ __VELA_CSS__
   <div class="brand">
     <div class="logo">D7</div>
     <div>
-      <h1>Desk OS 7.5 · Institutional Pro Terminal</h1>
-      <small>Real-Time News · Marked Charts · 218 NSE F&amp;O + MCX Gold &amp; Silver</small>
+      <h1>Jim Simons' Quant OS · Equity Desk 7.5</h1>
+      <small>Find Momentum and Trends · 218 NSE F&amp;O + MCX Bullion</small>
     </div>
   </div>
   <div class="ticker" id="tickerStrip"></div>

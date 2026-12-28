@@ -142,6 +142,9 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" />
 <title>Jim Simons' Quant OS: Find Momentum and Trends — MCX Commodity 1.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
 <style>
   :root {
     --bg:#070a0f; --panel:#0d131c; --card:#121924; --card-hi:#172030;

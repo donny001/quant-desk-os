@@ -91,6 +91,12 @@ On `localhost` / `127.0.0.1`, both terminals automatically use local 15s SSE quo
 
 **Educational research software only — NOT SEBI-registered investment advice.** Jim Simons' Quant OS is independent open-source software (not affiliated with Renaissance Technologies), strictly read-only, and never places orders. Futures, options, and commodity trading involve substantial risk of loss that can exceed posted margin. Always consult a qualified, registered financial advisor before acting on any market data.
 
+## Author
+
+**Aditya Singh** — Principal Data Engineer → AI Systems Engineer (*10+ years building production data pipelines, market infrastructure, and institutional-grade dashboards*).
+
+If this project helped your quant research, please **star ⭐ the repo**, fork it, and share it with fellow engineers and traders!
+
 ## License
 
-[MIT](LICENSE) — Star ⭐ the repo if it helps your quant research!
+[MIT](LICENSE)

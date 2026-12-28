@@ -298,6 +298,38 @@
   tr:last-child td { border-bottom: 0; }
   td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
+  /* Architect / Creator Showcase (Aditya Singh) */
+  .creator-card {
+    margin-top: 56px; padding: clamp(26px, 4vw, 44px); border-radius: 24px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: linear-gradient(180deg, rgba(255,255,255,0.055), rgba(255,255,255,0.02));
+    position: relative; overflow: hidden;
+  }
+  .creator-card::before {
+    content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: min(620px, 90%); height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+  }
+  .creator-top { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .monogram {
+    width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: linear-gradient(145deg, rgba(255,255,255,0.18), rgba(255,255,255,0.04));
+    border: 1px solid rgba(255,255,255,0.28);
+    font-family: var(--serif); font-style: italic; font-size: 28px; color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 12px 28px rgba(0,0,0,0.45);
+  }
+  .creator-name { font-size: clamp(26px, 3.2vw, 38px); font-weight: 500; letter-spacing: -0.04em; line-height: 1.08; }
+  .creator-name em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--muted); }
+  .creator-role { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted); margin-top: 6px; }
+  .creator-bio { font-size: 15px; color: #c7c7c7; max-width: 720px; line-height: 1.62; margin-bottom: 24px; }
+  .creator-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 22px; }
+  .c-stat { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border-soft); background: rgba(0,0,0,0.42); }
+  .c-stat strong { display: block; font-size: 20px; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .c-stat span { font-size: 11px; color: var(--muted); }
+  .star-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border-soft); }
+  @media (max-width: 900px) { .creator-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
   .disc {
     margin-top: 48px; padding: 18px 20px; border-radius: 12px;
     border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.03);
@@ -556,13 +588,60 @@
       </a>
     </div>
 
+    <!-- Section 4: Architect & Creator Showcase (Aditya Singh) -->
+    <div class="creator-card" id="creator">
+      <div class="sec-eye">04 — The Architect Behind The System</div>
+      <div class="creator-top">
+        <div class="monogram" aria-hidden="true">AS</div>
+        <div>
+          <div class="creator-name">Aditya Singh <em>— Data &amp; AI Engineer</em></div>
+          <div class="creator-role">10+ Years Data Engineering · Pipelines &amp; Market Infrastructure · Now AI Systems Engineer</div>
+        </div>
+      </div>
+      <p class="creator-bio">
+        Built with the engineering discipline of a top 1% institutional desk — resilient ingestion pipelines, causal zero-look-ahead backtesting, strict risk controls, and sub-second interactive dashboards engineered so traders see real signal instead of noise.
+      </p>
+
+      <div class="creator-metrics">
+        <div class="c-stat"><strong>10+ Years</strong><span>Production data engineering</span></div>
+        <div class="c-stat"><strong>218 F&amp;O</strong><span>Automated daily research pipeline</span></div>
+        <div class="c-stat"><strong id="ghStarCount">Open Source</strong><span>GitHub stars · MIT license</span></div>
+        <div class="c-stat"><strong>AI-Native</strong><span>Multi-agent &amp; serverless systems</span></div>
+      </div>
+
+      <div class="bento-3" style="margin-bottom:0">
+        <article class="panel" style="background:rgba(0,0,0,0.45)">
+          <span class="meta">Core / 01</span>
+          <h3>Data Pipelines</h3>
+          <p>End-to-end ETL/ELT ingestion, validation, caching, and automated weekday orchestration for equity &amp; commodity feeds.</p>
+        </article>
+        <article class="panel" style="background:rgba(0,0,0,0.45)">
+          <span class="meta">Core / 02</span>
+          <h3>Institutional Dashboards</h3>
+          <p>Zero-dependency TradingView-style charting, real-time parity calculators, risk sizers, and smooth dark/graphite/paper themes.</p>
+        </article>
+        <article class="panel" style="background:rgba(0,0,0,0.45)">
+          <span class="meta">Core / 03</span>
+          <h3>AI &amp; Quant Engineering</h3>
+          <p>Autonomous 3-agent synthesis, causal backtest agent loops, meta-labeling probability gates, and Pine Script v6 workflows.</p>
+        </article>
+      </div>
+
+      <div class="star-bar">
+        <a class="btn btn-solid" href="https://github.com/donny001/quant-desk-os" target="_blank" rel="noopener">★ Star on GitHub</a>
+        <a class="btn btn-ghost" href="https://app.netlify.com/start/deploy?repository=https://github.com/donny001/quant-desk-os" target="_blank" rel="noopener">Fork &amp; Deploy Free →</a>
+        <a class="btn btn-ghost" href="https://twitter.com/intent/tweet?text=Check%20out%20Jim%20Simons%27%20Quant%20OS%20by%20Aditya%20Singh%20%E2%80%94%20open-source%20quant%20terminal%20for%20218%20NSE%20F%26O%20%26%20MCX%20commodities%20with%20live%20serverless%20APIs%20%26%207-mode%20Quant%20Studio!&url=https%3A%2F%2Fquant-desk-os.netlify.app%2F" target="_blank" rel="noopener">Share on X</a>
+        <a class="btn btn-ghost" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fquant-desk-os.netlify.app%2F" target="_blank" rel="noopener">Share on LinkedIn</a>
+      </div>
+    </div>
+
     <div class="disc">
       <strong style="color:#fff">Educational research only — not investment advice.</strong> Jim Simons' Quant OS is independent, open-source quantitative research software (MIT License) inspired by statistical rigor — not affiliated with Renaissance Technologies. It is NOT SEBI-registered advice and never places orders. Futures and commodity losses can exceed margin posted.
     </div>
   </section>
 
   <footer class="site-foot">
-    <span>© 2026 Jim Simons' Quant OS · MIT Open Source</span>
+    <span>© 2026 Jim Simons' Quant OS · Engineered by <strong style="color:#fff">Aditya Singh</strong> · MIT License</span>
     <span style="display:flex;gap:18px;flex-wrap:wrap">
       <a href="/equity-guide">Equity Guide</a>
       <a href="/commodity-guide">Commodity Guide</a>
@@ -657,6 +736,17 @@
   }
   syncLive();
   setInterval(syncLive, 30000);
+
+  // 5. Live GitHub star count (graceful fallback)
+  fetch("https://api.github.com/repos/donny001/quant-desk-os")
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (d && typeof d.stargazers_count === "number") {
+        const el = document.getElementById("ghStarCount");
+        if (el) el.textContent = `★ ${d.stargazers_count} Stars`;
+      }
+    })
+    .catch(() => {});
 })();
 </script>
 </body>

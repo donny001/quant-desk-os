@@ -172,6 +172,95 @@ VELA_CSS = r"""
   .q-try-pill:hover { border-color: #eab308; color: #fef08a; }
   .q-note { font-size: 10px; color: #64748b; line-height: 1.35; text-align: center; }
   @media(max-width:720px){ .q-drawer { width: calc(100vw - 46px); } }
+
+  /* ===== Agent Wave Unified Theme + 3 Variations + Smooth Micro-Interactions ===== */
+  :root, html[data-theme="obsidian"] {
+    --bg: #000000; --panel: rgba(255,255,255,0.032); --card: rgba(255,255,255,0.048); --card-hi: rgba(255,255,255,0.09);
+    --line: rgba(255,255,255,0.11); --line-hi: rgba(255,255,255,0.24);
+    --text: #f7f7f7; --muted: #9a9a9a; --dim: #6f6f6f;
+    --font: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  html[data-theme="graphite"] {
+    --bg: #0b0d12; --panel: #12151c; --card: #181c26; --card-hi: #212735;
+    --line: #262d3c; --line-hi: #3a455b;
+    --text: #eef1f6; --muted: #9ba5b8; --dim: #6b768b;
+  }
+  html[data-theme="paper"] {
+    --bg: #f4f3ef; --panel: #ffffff; --card: #f8f7f4; --card-hi: #eeece6;
+    --line: rgba(17,17,17,0.12); --line-hi: rgba(17,17,17,0.26);
+    --text: #111111; --muted: #525252; --dim: #737373;
+    --bull: #15803d; --bear: #b91c1c; --warn: #b45309; --info: #0369a1; --gold: #a16207;
+  }
+  html, body {
+    background: var(--bg) !important; color: var(--text) !important;
+    transition: background-color .36s cubic-bezier(.22,1,.36,1), color .28s ease;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 999; pointer-events: none; opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  html[data-theme="paper"] body::before { opacity: 0.015; }
+  html[data-theme="paper"] header { background: rgba(244,243,239,0.92) !important; border-bottom-color: var(--line) !important; }
+  html[data-theme="paper"] .chart-wrap, html[data-theme="paper"] main > .box[style*="090e15"] {
+    background: #0a0c11 !important; color: #f1f5f9 !important; border-color: #1f2937 !important;
+  }
+  html[data-theme="paper"] .chart-wrap .tog, html[data-theme="paper"] main > .box[style*="090e15"] .tog {
+    background: #141923; color: #cbd5e1; border-color: #283345;
+  }
+  html[data-theme="paper"] .v-rail { background: #eae8e1; border-left-color: rgba(17,17,17,0.14); }
+  html[data-theme="paper"] .vr-btn { color: #404040; }
+  html[data-theme="paper"] .vr-btn:hover { background: #ddd9cf; color: #111; }
+  html[data-theme="paper"] .vr-btn.active { background: #111; color: #fff; border-color: #111; }
+  html[data-theme="paper"] .vr-quant-btn { background: #111; color: #fff; border-color: #111; }
+  html[data-theme="obsidian"] header { background: rgba(0,0,0,0.82) !important; backdrop-filter: blur(18px) !important; }
+  html[data-theme="obsidian"] .v-rail { background: #000000; border-left-color: rgba(255,255,255,0.11); }
+  html[data-theme="obsidian"] .q-drawer { background: #060606; border-left-color: rgba(255,255,255,0.14); }
+  html[data-theme="obsidian"] .q-head, html[data-theme="obsidian"] .q-foot { background: #000000; border-color: rgba(255,255,255,0.10); }
+  html[data-theme="obsidian"] .q-card { background: rgba(255,255,255,0.035); border-color: rgba(255,255,255,0.11); }
+  html[data-theme="obsidian"] .logo { background: linear-gradient(135deg,#ffffff,#8c8c8c) !important; color: #050505 !important; }
+  html[data-theme="obsidian"] .box, html[data-theme="obsidian"] .verdict-card, html[data-theme="obsidian"] .pcard, html[data-theme="obsidian"] .ncard {
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  html[data-theme="obsidian"] h1 { font-weight: 600; letter-spacing: -0.035em; }
+
+  /* Theme Switcher Dots inside right rail */
+  .vr-themes { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 7px; padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.2); width: 28px; }
+  .vr-tdot {
+    width: 18px; height: 18px; border-radius: 50%; cursor: pointer; padding: 0;
+    border: 1.5px solid rgba(255,255,255,0.35);
+    transition: transform .22s cubic-bezier(.22,1,.36,1), box-shadow .22s ease, border-color .22s ease;
+  }
+  .vr-tdot:hover { transform: scale(1.18); }
+  .vr-tdot.active { border-color: #eab308; box-shadow: 0 0 0 2px rgba(234,179,8,0.38); transform: scale(1.14); }
+  .vr-tdot[data-theme-pick="obsidian"] { background: #000000; }
+  .vr-tdot[data-theme-pick="graphite"] { background: linear-gradient(135deg,#181c26,#4b5563); }
+  .vr-tdot[data-theme-pick="paper"]    { background: #f4f3ef; border-color: rgba(17,17,17,0.45); }
+
+  /* Smooth universal motion & tactile press feedback on every button/card/tab */
+  .btn, .tog, .btab, .pcard, .ncard, .vr-btn, .vr-quant-btn, .q-btn, .q-ind-btn, .q-menu-item, .q-close, .q-try-pill, .q-mode-trigger {
+    transition: transform .22s cubic-bezier(.22,1,.36,1), background-color .24s ease, border-color .24s ease, color .22s ease, box-shadow .28s ease, opacity .2s ease !important;
+  }
+  .btn, .q-btn, .vr-quant-btn { position: relative; overflow: hidden; }
+  .btn::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 22%, rgba(255,255,255,0.22) 50%, transparent 78%);
+    transform: translateX(-130%); transition: transform .62s cubic-bezier(.22,1,.36,1);
+  }
+  .btn:hover::after { transform: translateX(130%); }
+  .btn:active, .tog:active, .btab:active, .vr-btn:active, .vr-quant-btn:active, .q-btn:active, .q-ind-btn:active, .q-menu-item:active, .q-try-pill:active {
+    transform: scale(0.955) !important;
+  }
+  .pcard:hover { transform: translateY(-3px) !important; box-shadow: 0 10px 24px rgba(0,0,0,0.34); }
+  .ncard:hover { transform: translateX(2px); }
+  .btab.active { transform: translateY(-1px); }
+  .bpane.active, .q-menu.open { animation: qViewIn .32s cubic-bezier(.16,1,.3,1) both; }
+  #qBody > * { animation: qViewIn .30s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes qViewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @media(prefers-reduced-motion:reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    body::before { display: none; }
+  }
 """
 
 VELA_HTML = r"""
@@ -209,6 +298,11 @@ VELA_HTML = r"""
   <button class="vr-btn" id="vrResetBtn" title="Reset chart zoom & pan">
     <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
   </button>
+  <div class="vr-themes" aria-label="Theme variations">
+    <button class="vr-tdot" data-theme-pick="obsidian" title="Theme: Obsidian (Agent Wave Pure Black)"></button>
+    <button class="vr-tdot" data-theme-pick="graphite" title="Theme: Graphite (Institutional Slate)"></button>
+    <button class="vr-tdot" data-theme-pick="paper" title="Theme: Paper (Daylight Editorial)"></button>
+  </div>
 </nav>
 
 <aside class="q-drawer" id="qDrawer" aria-label="Quant Studio">
@@ -1064,8 +1158,25 @@ ${exitMap[ruleId] || `if strategy.position_size > 0 and (ta.rsi(close, 2) > 70 o
     document.querySelectorAll("[data-rail-tool]").forEach(b => b.classList.toggle("active", b.dataset.railTool === t));
   }
 
+  function applyTheme(t) {
+    const allowed = ["obsidian", "graphite", "paper"];
+    const name = allowed.includes(t) ? t : "obsidian";
+    if (document.documentElement && document.documentElement.setAttribute) {
+      document.documentElement.setAttribute("data-theme", name);
+    }
+    lsSet("q_theme", name);
+    document.querySelectorAll("[data-theme-pick]").forEach(b => {
+      b.classList.toggle("active", b.dataset.themePick === name);
+    });
+  }
+
   function initVelaUI() {
     document.body.classList.add("has-vrail");
+    applyTheme(lsGet("q_theme") || "obsidian");
+    document.querySelectorAll("[data-theme-pick]").forEach(b => b.addEventListener("click", () => {
+      applyTheme(b.dataset.themePick);
+      redrawHost();
+    }));
     document.getElementById("vrQuantBtn").addEventListener("click", () => setDrawerOpen(!qOpen));
     document.getElementById("qCloseBtn").addEventListener("click", () => setDrawerOpen(false));
     document.getElementById("qModeBtn").addEventListener("click", () => {
@@ -1107,6 +1218,8 @@ ${exitMap[ruleId] || `if strategy.position_size > 0 and (ta.rsi(close, 2) > 70 o
     window.__VELA_UI__ = {
       refresh: () => { const d = getHostData(); if (d) loadPersistedForSym(d); if (qOpen) renderDrawer(); redrawHost(); },
       syncTool: syncRailTool,
+      setTheme: applyTheme,
+      getTheme: () => (document.documentElement && document.documentElement.getAttribute && document.documentElement.getAttribute("data-theme")) || "obsidian",
       isMagnetOn: () => magnetOn,
       isLocked: () => lockOn,
       getAppliedStrategy: () => appliedStrat,
